@@ -131,6 +131,37 @@ function runElection(state: GameState, rng: Rng): GameState {
   assert(state.phase === "action", "Done choosing");
 }
 
+// --- More decrees owed than are left inactive: the extras are forgotten -------------------
+// (Rulebook: the winner activates as many inactive decrees as General Elections set aside,
+// "extras beyond the remaining inactive decrees are forgotten". Joe asked, 2026-11-28.)
+{
+  const { state: start, rng } = playToTurnOne(221);
+  const winner = start.activePlayer;
+  sweepDistricts(start, winner);
+  for (const decree of start.decrees) decree.active = decree.id !== DecreeId.Academia;
+  let state = openElection(start, rng);
+  const ges = state.deck.filter((card) => isKind(card, CardKind.Election));
+  state.deck = [ges[0]!, ...state.deck.filter((card) => !isKind(card, CardKind.Election)), ...ges.slice(1)];
+  state = runElection(state, rng);
+  assert(state.pendingDecrees?.remaining === 1, `Two General Elections, one inactive decree: one owed, got ${state.pendingDecrees?.remaining}`);
+  const options = legalActions(state, winner);
+  assert(options.length === 1 && options[0]!.type === "activateDecree" && options[0]!.decreeId === DecreeId.Academia, "Only the inactive decree is offered");
+  state = apply(state, { type: "activateDecree", player: winner, decreeId: DecreeId.Academia }, rng).state;
+  assert(state.phase === "action" && state.pendingDecrees === null, "Then the election ends");
+}
+{
+  const { state: start, rng } = playToTurnOne(222);
+  const winner = start.activePlayer;
+  sweepDistricts(start, winner);
+  for (const decree of start.decrees) decree.active = true;
+  let state = openElection(start, rng);
+  state = runElection(state, rng);
+  assert(!state.election.active, "The election resolved");
+  assert(state.election.lastWinner === winner, "Won by the swept player");
+  assert(state.pendingDecrees === null && state.phase === "action", "All four decrees active: no decree to choose, the election just ends");
+  assert(state.decrees.every((decree) => decree.active), "…and every decree stays active");
+}
+
 // --- Tie-breaks -------------------------------------------------------------------
 {
   const { state } = playToTurnOne(231);
