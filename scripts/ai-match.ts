@@ -9,9 +9,10 @@
  * Players: easy, normal, hard; quick (Hard's search, this turn only); net:<weights.bin> (the
  * learned evaluator in Hard's search); netquick:<weights.bin> (the same, this turn only); either
  * takes @<agenda>[=strength] to lean toward an agenda (netquick:<weights.bin>@ideology=600);
- * ty:<weights.bin>[@lean][+exp=<weights.bin>][+noreply] (Ty as in the game: that
+ * ty:<weights.bin>[@lean][+exp=<weights.bin>][+noreply][+deep=N] (Ty as in the game: that
  * evaluator, nudged by its agenda; +exp: its Legacy & Diplomacy specialist; +noreply: the
- * opponent's reply predicted with Hard's score, as before 2026-11-26). Two ty: players can
+ * opponent's reply predicted with Hard's score, as before 2026-11-26; +deep: how wide it plans
+ * past its turn, 0 for a move at a time as before 2026-11-29). Two ty: players can
  * meet (two evaluators, or two ways of searching). The first is reported on. Seats alternate
  * game by game, and the deals are fixed by `--from` (default 1), so two runs with the same games
  * compare like with like. Several runs with different `--from` can go in parallel. `--log`
@@ -51,16 +52,22 @@ function mover(spec: string): Mover {
     // +noreply predicts the opponent's reply with Hard's score instead of the evaluator.
     // +wide=<candidates>x<samples> looks past its turn on more plans and guesses.
     // +exp=<weights.bin> plays Legacy & Diplomacy games with that evaluator instead.
+    // +deep=N plans the opponent's reply and its own next turn with a beam N wide (default
+    // SearchWidth.deep in the game; +deep=0 plans them a move at a time, as before 2026-11-29).
     const reply = !spec.includes("+noreply");
     const wide = /\+wide=(\d+)x(\d+)/.exec(spec);
+    const deep = /\+deep=(\d+)/.exec(spec);
+    // +focus=<agenda>=N: leaning N toward that agenda (a specialist with Ty's whole search).
+    const focus = /\+focus=(\w+)=(\d+)/.exec(spec);
     const specialist = /\+exp=([^+]+)/.exec(spec);
     const [path, lean] = spec.slice(spec.indexOf(":") + 1).replace(/\+.*$/, "").split("@");
     // Each one is a Ty of its own, so two can play each other.
     return tyPlayer(loadNet(readFileSync(path!)), {
       expansion: specialist ? loadNet(readFileSync(specialist[1]!)) : null,
       ...(lean === undefined ? {} : { lean: Number(lean) }),
+      ...(focus ? { agenda: focus[1] as AgendaId, lean: Number(focus[2]) } : {}),
       reply,
-      ...(wide ? { width: { candidates: Number(wide[1]), samples: Number(wide[2]) } } : {}),
+      ...(wide || deep ? { width: { ...(wide ? { candidates: Number(wide[1]), samples: Number(wide[2]) } : {}), ...(deep ? { deep: Number(deep[1]) } : {}) } } : {}),
     });
   }
   if (spec === "quick") return (state, seat, rng) => planMove(state, seat, rng, positionScore, false);

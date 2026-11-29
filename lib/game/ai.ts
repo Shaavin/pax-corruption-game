@@ -162,8 +162,12 @@ const TY_LEAN = 0;
  * all, at the cost of a few wins against Hard and a little more thinking time.
  */
 const TY_REPLY = true;
-/** How wide Ty searches (by default as Hard does). */
-const TY_WIDTH: SearchWidth = { beam: 6, depth: 8, candidates: 4, samples: 3 };
+/**
+ * How wide Ty searches: its own turn as Hard does; past it, the opponent's reply and its own next
+ * turn planned the same way, with a beam of 4, where Hard plays each move the best-looking one
+ * step ahead. Under a second a move on a laptop, a few on a phone, so it thinks in a worker.
+ */
+const TY_WIDTH: SearchWidth = { beam: 6, depth: 8, candidates: 4, samples: 3, deep: 4 };
 
 /** How Ty plays, besides its main evaluator. */
 export type TyOptions = {
@@ -175,6 +179,11 @@ export type TyOptions = {
    * enough to pass up a clearly better one. Off by default.
    */
   lean?: number;
+  /**
+   * The agenda `lean` nudges it toward, instead of the one it chooses as it plays: a training
+   * opponent fixed on one road, with Ty's whole search (`ai-selfplay.ts ty:…+focus=ideology=1200`).
+   */
+  agenda?: AgendaId;
   /** Predict the opponent's reply with its evaluator (default `TY_REPLY`), else with Hard's score. */
   reply?: boolean;
   /** How wide it searches. */
@@ -193,6 +202,7 @@ type Ty = {
   knowsExpansion: boolean;
   expansionEvaluate: Evaluator | null;
   lean: number;
+  agenda: AgendaId | null;
   reply: boolean;
   width: SearchWidth;
 };
@@ -204,10 +214,17 @@ function makeTy(net: Net | null, options: TyOptions): Ty {
     knowsExpansion: Boolean(net?.header.expansion),
     expansionEvaluate: options.expansion ? netEvaluator(options.expansion) : null,
     lean: options.lean ?? TY_LEAN,
+    agenda: options.agenda ?? null,
     reply: options.reply ?? TY_REPLY,
     width: { ...TY_WIDTH, ...options.width },
   };
 }
+
+/**
+ * The game's Ty looks deeper past its turn for this long at most (`SearchWidth.budget`), so a
+ * move stays within a few seconds on a slow phone (under a second on a laptop, it seldom runs out).
+ */
+const TY_GAME_BUDGET = 2500;
 
 /** The game's Ty (`chooseAiAction(…, "ty", …)`). */
 let ty = makeTy(null, {});
@@ -215,9 +232,10 @@ let ty = makeTy(null, {});
 /**
  * Set Ty's evaluators: `net` for every game it learned (its header says whether that
  * includes Legacy & Diplomacy), and `options.expansion` for Legacy & Diplomacy games in its place.
+ * The game's Ty keeps to `TY_GAME_BUDGET` (unless `options.width` sets another).
  */
 export function setTyEvaluator(net: Net | null, options: TyOptions = {}): void {
-  ty = makeTy(net, options);
+  ty = makeTy(net, { ...options, width: { budget: TY_GAME_BUDGET, ...options.width } });
 }
 
 export function tyEvaluatorLoaded(): boolean {
@@ -267,7 +285,7 @@ function choose(state: GameState, seat: PlayerId, level: AiLevel, rng: Rng, weig
 
   const judge = !state.expansion ? config.evaluate : (config.expansionEvaluate ?? (config.knowsExpansion ? config.evaluate : null));
   if (level === "ty" && judge && !weights) {
-    const agenda = aiAgenda(state, seat, level);
+    const agenda = config.agenda ?? aiAgenda(state, seat, level);
     const evaluate = config.lean > 0 ? leanEvaluator(judge, agenda, config.lean) : judge;
     return planTurn(state, seat, rng, evaluate, true, config.reply ? judge : positionScore, config.width) ?? options[0]!;
   }
@@ -378,7 +396,23 @@ const CAP = 5000;
  * against sink; plans that set up its own win next turn rise. Play the first move of the best.
  */
 /** How wide Hard's search looks (Ty may look wider). */
-export type SearchWidth = { beam: number; depth: number; candidates: number; samples: number };
+export type SearchWidth = {
+  beam: number;
+  depth: number;
+  candidates: number;
+  samples: number;
+  /**
+   * Past its turn, plan the opponent's reply and its own next turn with a beam this wide, as it
+   * plans its own turn (0 or absent: each move the best-looking one step ahead, as Hard does).
+   */
+  deep?: number;
+  /**
+   * Milliseconds the deeper look may take (from the start of the move): past them, it judges every
+   * plan again a move at a time and goes by that. Only the game sets it (on a slow phone a move
+   * stays within a few seconds); without it, a search plays the same way on any machine.
+   */
+  budget?: number;
+};
 const HARD_WIDTH: SearchWidth = { beam: BEAM, depth: DEPTH, candidates: CANDIDATES, samples: SAMPLES };
 
 function planTurn(
@@ -390,6 +424,7 @@ function planTurn(
   opponentJudge: Evaluator = positionScore,
   width: SearchWidth = HARD_WIDTH,
 ): Action | null {
+  const started = width.budget ? performance.now() : 0;
   type Node = { state: GameState; actions: Action[]; score: number };
   let beam: Node[] = [{ state: withHiddenPilesShuffled(state, rng), actions: [], score: 0 }];
   const finished: Node[] = [];
@@ -427,21 +462,73 @@ function planTurn(
 
   // The same guesses for every plan: seeds drawn once.
   const seeds = Array.from({ length: width.samples }, () => rng.nextInt(2 ** 31));
-  let best: { first: Action; value: number } | null = null;
-  for (const plan of plans) {
-    let value = plan.score;
-    if (!plan.state.victory && currentActor(plan.state) !== seat) {
-      let later = 0;
-      for (const seed of seeds) {
-        const guess = createSeededRng(seed);
-        const after = ownTurnFrom(replyFrom(plan.state, seat, guess, opponentJudge), seat, guess, evaluate);
-        later += Math.max(-CAP, Math.min(CAP, evaluate(after, seat))) / seeds.length;
+  // The first move of the best plan looking `deep` past the turn; null if the budget ran out.
+  const lookPast = (deep: number): Action | null => {
+    let best: { first: Action; value: number } | null = null;
+    for (const plan of plans) {
+      let value = plan.score;
+      if (!plan.state.victory && currentActor(plan.state) !== seat) {
+        let later = 0;
+        for (const seed of seeds) {
+          const guess = createSeededRng(seed);
+          const after = nextTurn(replyTurn(plan.state, seat, guess, opponentJudge, deep), seat, guess, evaluate, deep);
+          later += Math.max(-CAP, Math.min(CAP, evaluate(after, seat))) / seeds.length;
+          if (deep && width.budget && performance.now() - started > width.budget) return null;
+        }
+        value = (1 - LOOKAHEAD) * plan.score + LOOKAHEAD * later;
       }
-      value = (1 - LOOKAHEAD) * plan.score + LOOKAHEAD * later;
+      if (!best || value > best.value) best = { first: plan.actions[0]!, value };
     }
-    if (!best || value > best.value) best = { first: plan.actions[0]!, value };
+    return best!.first;
+  };
+  return lookPast(width.deep ?? 0) ?? lookPast(0);
+}
+
+/** The opponent's reply: planned with a beam `deep` wide, else as `replyFrom`. */
+function replyTurn(state: GameState, seat: PlayerId, rng: Rng, judge: Evaluator, deep = 0): GameState {
+  if (!deep) return replyFrom(state, seat, rng, judge);
+  const guessed = guessOpponentHand(state, seat, rng);
+  return beamTurn(guessed, currentActor(guessed), rng, judge, deep);
+}
+
+/** Its own next turn: planned with a beam `deep` wide, else as `ownTurnFrom`. */
+function nextTurn(state: GameState, seat: PlayerId, rng: Rng, evaluate: Evaluator, deep = 0): GameState {
+  if (!deep || state.victory || currentActor(state) !== seat) return ownTurnFrom(state, seat, rng, evaluate);
+  return beamTurn(state, seat, rng, evaluate, deep);
+}
+
+/**
+ * The rest of `actor`'s turn planned as planTurn plans its own (a beam of partial turns, `DEPTH`
+ * decisions deep): the position after the best-looking whole turn. On a position that's already
+ * safe to try moves on.
+ */
+function beamTurn(state: GameState, actor: PlayerId, rng: Rng, evaluate: Evaluator, width: number): GameState {
+  type Node = { state: GameState; score: number };
+  let beam: Node[] = [{ state, score: 0 }];
+  let best: Node | null = null;
+  for (let depth = 0; depth < DEPTH && beam.length > 0; depth++) {
+    const next: Node[] = [];
+    for (const node of beam) {
+      const options = aiOptions(node.state, actor);
+      const win = options.find((action) => action.type === "declareVictory");
+      for (const action of win ? [win] : options) {
+        let child: GameState;
+        try {
+          child = apply(node.state, action, rng).state;
+        } catch {
+          continue;
+        }
+        const entry = { state: child, score: evaluate(child, actor) + rng.nextInt(1000) / 1e6 };
+        if (child.victory || currentActor(child) !== actor) {
+          if (!best || entry.score > best.score) best = entry;
+        } else next.push(entry);
+      }
+    }
+    next.sort((a, b) => b.score - a.score);
+    beam = next.slice(0, width);
   }
-  return best!.first;
+  for (const node of beam) if (!best || node.score > best.score) best = node;
+  return best?.state ?? state;
 }
 
 /** Its own next turn, each move the best-looking one step ahead. */

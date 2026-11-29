@@ -57,28 +57,31 @@ def shards(dirs):
             elif any(meta[k] != summary[k] for k in ("featureVersion", "sparseCount", "denseCount")):
                 raise SystemExit(f"{summary_path}: another feature layout than {meta}")
             meta["expansionGames"] += summary.get("expansionGames", 0)
-            found.append((summary, summary_path[: -len(".json")]))
+            found.append((summary, summary_path[: -len(".json")], directory))
     if not found:
         raise SystemExit("No shards found")
     return meta, found
 
 
-def load(dirs, kinds=False, keep=1.0, bootstrap=None, lam=0.7, seed=1):
+def load(dirs, kinds=False, keep=1.0, bootstrap=None, lam=0.7, seed=1, favor=None):
     """
     All shards in the given directories, as one padded dataset: (meta, idx, dense, target, result,
     game, expansion[, kind]). `result` is each position's seat's result; `target` is what it
     learns: the result, or with a `bootstrap` evaluator its TD(lambda) target (computed on whole
     games, before any position is left out). `keep` < 1 keeps that share of the positions (at
     random): positions of one game are much alike, so more games with fewer positions each teach
-    more in the same memory. Arrays are filled shard by shard, never held twice.
+    more in the same memory. Arrays are filled shard by shard, never held twice. `favor` maps
+    directories to how many times their positions count (`weight`, returned last): all of their
+    positions are kept.
     """
+    favor = {os.path.normpath(d): n for d, n in (favor or {}).items()}
     meta, found = shards(dirs)
     # First pass: sizes and which positions to keep.
     width, masks = 0, []
-    for number, (_, base) in enumerate(found):
+    for number, (_, base, directory) in enumerate(found):
         counts = np.diff(np.fromfile(base + ".off", dtype=np.uint32).astype(np.int64))
         width = max(width, int(counts.max()) if len(counts) else 0)
-        if keep < 1:
+        if keep < 1 and os.path.normpath(directory) not in favor:
             masks.append(np.random.default_rng(seed * 1_000_003 + number).random(len(counts)) < keep)
         else:
             masks.append(np.ones(len(counts), dtype=bool))
@@ -90,11 +93,12 @@ def load(dirs, kinds=False, keep=1.0, bootstrap=None, lam=0.7, seed=1):
     result = np.empty(total, dtype=np.float32)
     game = np.empty(total, dtype=np.int64)
     expansion = np.empty(total, dtype=bool)
+    weight = np.empty(total, dtype=np.uint8)
     kind = np.empty(total, dtype=np.int64) if kinds else None
     model = read_weights(bootstrap, meta) if bootstrap else None
     gap = right = 0.0
     at = 0
-    for number, ((summary, base), mask) in enumerate(zip(found, masks)):
+    for number, ((summary, base, directory), mask) in enumerate(zip(found, masks)):
         off = np.fromfile(base + ".off", dtype=np.uint32).astype(np.int64)
         counts = np.diff(off)
         games = np.fromfile(base + ".game", dtype=np.uint32).astype(np.int64)
@@ -117,6 +121,7 @@ def load(dirs, kinds=False, keep=1.0, bootstrap=None, lam=0.7, seed=1):
         game[at : at + n] = games[mask] + number * 10_000_000
         # Shards come from one setting each; mostly-expansion shards count as expansion.
         expansion[at : at + n] = summary.get("expansionGames", 0) * 2 > summary["games"]
+        weight[at : at + n] = favor.get(os.path.normpath(directory), 1)
         if kind is not None:
             kind[at : at + n] = victory_kinds(summary.get("records"), games)[mask]
         at += n
@@ -125,7 +130,7 @@ def load(dirs, kinds=False, keep=1.0, bootstrap=None, lam=0.7, seed=1):
         positions = sum(len(m) for m in masks)
         print(f"TD({lam}) targets from {bootstrap}: mean |target - result| {gap / positions:.3f}; its accuracy on results {right / positions:.3f}")
     data = (meta, idx, dense, target, result, game, expansion)
-    return data + (kind,) if kinds else data
+    return data + ((kind,) if kinds else ()) + (weight,)
 
 
 class Evaluator(nn.Module):
@@ -247,12 +252,15 @@ def main():
     parser.add_argument("--expansion-weight", type=int, default=1, help="show Legacy & Diplomacy positions this many times per epoch (they are the minority); 0 leaves them out")
     parser.add_argument("--aux-weight", type=float, default=0.0, help="also learn how each game ends (who wins, and by which victory), from results, with this weight: shapes the hidden layers; not exported")
     parser.add_argument("--keep", type=float, default=1.0, help="keep this share of each shard's positions (at random), to fit more games in memory")
+    parser.add_argument("--favor", action="append", default=[], metavar="DIR=N", help="keep all of DIR's positions (one of the --data directories) and show them N times per epoch: games played by the full search, fewer but better")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     torch.set_num_threads(max(1, os.cpu_count() // 2))
 
-    loaded = load(args.data, kinds=args.aux_weight > 0, keep=args.keep, bootstrap=args.bootstrap, lam=args.lam, seed=args.seed)
+    favor = {d: int(n) for d, n in (item.rsplit("=", 1) for item in args.favor)}
+    loaded = load(args.data, kinds=args.aux_weight > 0, keep=args.keep, bootstrap=args.bootstrap, lam=args.lam, seed=args.seed, favor=favor)
+    weight = loaded[-1]
     # `y` is what it learns (TD targets with --bootstrap); held-out positions are always scored
     # against `result`, what happened.
     meta, idx, dense, y, result, game, expansion = loaded[:7]
@@ -268,7 +276,9 @@ def main():
     if args.expansion_weight == 0:
         train, val = train[~expansion[train]], val[~expansion[val]]
         meta["expansionGames"] = 0
-    epoch_ids = np.concatenate([train] + [train[expansion[train]]] * max(0, args.expansion_weight - 1))
+    epoch_ids = np.concatenate([train] + [train[expansion[train]]] * max(0, args.expansion_weight - 1) + [train[weight[train] > k] for k in range(1, int(weight.max()))])
+    if favor:
+        print(f"favoured positions: {int((weight[train] > 1).sum())} shown up to {int(weight.max())} times; {len(epoch_ids)} per epoch")
     val_expansion = val[expansion[val]]
     h1, h2 = args.hidden
     model = Evaluator(meta["sparseCount"], meta["denseCount"], h1, h2, args.dropout, aux=2 * len(KINDS) if aux_class is not None else 0)
@@ -343,6 +353,8 @@ def main():
         notes["auxWeight"] = args.aux_weight
     if args.keep < 1:
         notes["keep"] = args.keep
+    if favor:
+        notes["favor"] = args.favor
     count = export(model, meta, h1, h2, args.out, notes)
     # Parity cases for the TypeScript forward pass.
     model.eval()

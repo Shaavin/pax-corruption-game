@@ -14,8 +14,8 @@ import { PassDeviceGate } from "./PassDeviceGate";
 import { playerLabel, PlayerNamesContext } from "./players";
 import { NO_NAMES, type PlayerNames } from "@/lib/game/names";
 import { handLimit } from "@/lib/game/abilities";
-import { aiPersona, chooseAiAction, tyEvaluatorLoaded, type AiOpponent } from "@/lib/game/ai";
-import { loadTy } from "./ty";
+import { aiPersona, tyEvaluatorLoaded, type AiOpponent } from "@/lib/game/ai";
+import { loadTy, thinkAiAction } from "./ty";
 import { createSeededRng, randomUint32 } from "@/lib/game/rng";
 import { ReportDialog } from "./ReportDialog";
 import { saveGame } from "./saved-game";
@@ -363,8 +363,9 @@ export function HotseatSession(props: HotseatSessionProps) {
     return () => window.clearTimeout(timer);
   }, [playback, momentBusy]);
 
-  // The computer's turn: pick a move, wait a beat (so its plays can be followed), make it.
-  // Ty waits for its trained evaluator (fetched once; without it, it plays as Hard).
+  // The computer's turn: pick a move (in a worker: Ty's search takes a few seconds on a phone), at
+  // least a beat after its last one (so its plays can be followed), and make it. Ty waits for its
+  // trained evaluator (fetched once; without it, it plays as Hard).
   const [tyReady, setTyReady] = useState(() => ai?.level !== "ty" || tyEvaluatorLoaded());
   useEffect(() => {
     if (tyReady) return;
@@ -383,12 +384,22 @@ export function HotseatSession(props: HotseatSessionProps) {
   });
   useEffect(() => {
     if (!ai || !aiTurn) return;
-    const action = chooseAiAction(session.replay.state, ai.seat, ai.level, aiRng);
-    if (!action) return;
-    const quiet = action.type === "endAction" || action.type === "endPolitics" || action.type === "passIncome";
-    const pace = getSettings().motion === "fast" ? 0.6 : 1;
-    const timer = window.setTimeout(() => dispatchRef.current(action), (quiet ? 350 : 950) * pace);
-    return () => window.clearTimeout(timer);
+    const started = performance.now();
+    const thinking = thinkAiAction(session.replay.state, ai.seat, ai.level, aiRng);
+    let live = true;
+    let timer: number | undefined;
+    void thinking.move.then((action) => {
+      if (!live || !action) return;
+      const quiet = action.type === "endAction" || action.type === "endPolitics" || action.type === "passIncome";
+      const pace = getSettings().motion === "fast" ? 0.6 : 1;
+      const beat = (quiet ? 350 : 950) * pace - (performance.now() - started);
+      timer = window.setTimeout(() => dispatchRef.current(action), Math.max(0, beat));
+    });
+    return () => {
+      live = false;
+      thinking.cancel();
+      window.clearTimeout(timer);
+    };
   }, [ai, aiTurn, session, aiRng]);
 
   const undoAvailable = remote

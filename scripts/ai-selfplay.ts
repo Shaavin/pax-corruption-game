@@ -17,7 +17,10 @@
  *                    agenda (lean in the evaluator's units, 100 per logit; default 100), so a
  *                    strong player takes a road the evaluator rarely tries (and is defended
  *                    against): netquick:<weights.bin>@ideology; or
- *                    ty:<weights.bin>[+noreply] (Ty as it plays in the game)
+ *                    ty:<weights.bin>[+noreply][+exp=<weights.bin>][+deep=N][+focus=<agenda>=N]
+ *                    (Ty as it plays in the game; +exp: its Legacy & Diplomacy network; +deep:
+ *                    its deeper search; +focus: leaning N toward one agenda, a specialist with
+ *                    Ty's whole search)
  *                    seats alternate game by game (default quick,quick)
  *   --explore P      chance of a random legal move, so games differ (default 0.04)
  *   --expansion      Legacy & Diplomacy games (with --foreign: and Foreign Influence)
@@ -90,7 +93,18 @@ function mover(spec: string): Mover {
     // ty:<weights.bin>[+noreply]: Ty as it plays in the game (its whole search, the
     // opponent's reply judged by its evaluator). Several times slower than netquick, but its
     // games are played as well as it can. For Legacy & Diplomacy, give the expansion network.
-    return tyPlayer(loadNet(readFileSync(spec.slice(spec.indexOf(":") + 1).replace(/\+.*$/, ""))), { reply: !spec.includes("+noreply") });
+    // +exp=<weights.bin>: its Legacy & Diplomacy specialist; +deep=N: plans past its turn with a
+    // beam N wide (see SearchWidth.deep).
+    const specialist = /\+exp=([^+]+)/.exec(spec);
+    const deep = /\+deep=(\d+)/.exec(spec);
+    // +focus=<agenda>=N: leaning N (evaluator units) toward that agenda.
+    const focus = /\+focus=(\w+)=(\d+)/.exec(spec);
+    return tyPlayer(loadNet(readFileSync(spec.slice(spec.indexOf(":") + 1).replace(/\+.*$/, ""))), {
+      reply: !spec.includes("+noreply"),
+      expansion: specialist ? loadNet(readFileSync(specialist[1]!)) : null,
+      ...(deep ? { width: { deep: Number(deep[1]) } } : {}),
+      ...(focus ? { agenda: focus[1] as AgendaId, lean: Number(focus[2]) } : {}),
+    });
   }
   throw new Error(`Unknown player ${spec}`);
 }

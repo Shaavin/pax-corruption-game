@@ -173,12 +173,41 @@ function prospect(state: GameState, seat: PlayerId, agenda: AgendaId): number {
   }
 }
 
+/** Legacy & Diplomacy: the victory each agenda's road leads to, where a legacy event must activate it. */
+const AGENDA_VICTORY: Partial<Record<AgendaId, VictoryKindId>> = {
+  [Agenda.Military]: VictoryKind.Military,
+  [Agenda.Popularity]: VictoryKind.Popularity,
+  [Agenda.Ideology]: VictoryKind.Ideological,
+  [Agenda.Monuments]: VictoryKind.Cultural,
+  [Agenda.Diplomacy]: VictoryKind.Diplomatic,
+};
 /**
- * How far `seat` has come along an agenda's road (about −1 → 1), for Ty: its learned
- * evaluator judges the whole board, and this nudges it toward the agenda when plans are close.
- * Cheap on purpose (it runs on every position its search looks at).
+ * Legacy & Diplomacy: while an agenda's victory is inactive, its progress past `ROAD_FROM` counts
+ * for less, by up to `INACTIVE_COST` at the end of the road (growing with the square of the way
+ * from there). The legacy event that activates it is worth that much: little while the road is
+ * short, most once it is long. So a player leaning on the agenda builds the road while the victory
+ * is inactive and activates it near the end (Joe's way to Ideological Victory, 2026-11-28: four
+ * copies while it was inactive, then activate and declare). A flat share (0.7 of any progress)
+ * activated it in the first turns, while the road was short.
+ */
+const ROAD_FROM = 0.5;
+const INACTIVE_COST = 0.25;
+
+/**
+ * How far `seat` has come along an agenda's road (about −1 → 1), for leaning an evaluator
+ * toward it (the training games' specialists; Ty's own nudge is off): the learned evaluator
+ * judges the whole board, and this nudges it toward the agenda when plans are close. Cheap on
+ * purpose (it runs on every position a search looks at).
  */
 export function agendaProgress(state: GameState, seat: PlayerId, agenda: AgendaId): number {
+  const progress = roadProgress(state, seat, agenda);
+  const victory = AGENDA_VICTORY[agenda];
+  if (!state.expansion || !victory || progress <= ROAD_FROM || victoryActive(state, victory)) return progress;
+  const way = (progress - ROAD_FROM) / (1 - ROAD_FROM);
+  return progress - INACTIVE_COST * way * way;
+}
+
+function roadProgress(state: GameState, seat: PlayerId, agenda: AgendaId): number {
   // Nothing to measure before the game starts (no first player yet for an election tally).
   if (state.phase === "setup") return 0;
   const opponent = otherPlayer(seat);
