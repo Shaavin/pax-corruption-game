@@ -278,7 +278,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Chart,
     text: "Each played card in Horsard, even alliance, gains +3 influence.",
     effects: [{ type: EffectType.Static, id: EffectId.EconomicReform }],
-    art: "/cards/policies/horsard-a.png",
+    art: "/cards/policies/horsard-a-v2.png",
   },
   {
     id: PolicyId.HorsardB,
@@ -289,7 +289,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Crown,
     text: "Civil cards of 8 or higher cannot be played in Horsard.",
     effects: [{ type: EffectType.Static, id: EffectId.MarketRegulation }],
-    art: "/cards/policies/horsard-b.png",
+    art: "/cards/policies/horsard-b-v2.png",
   },
   {
     id: PolicyId.ShavvinneA,
@@ -300,7 +300,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Crown,
     text: "Each player gets -1 alliance limit and can only use actions that discard up to 1 card in Shavvinne.",
     effects: [{ type: EffectType.Static, id: EffectId.MartialLaw }],
-    art: "/cards/policies/shavvinne-a.png",
+    art: "/cards/policies/shavvinne-a-v2.png",
   },
   {
     id: PolicyId.ShavvinneB,
@@ -311,7 +311,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Scales,
     text: "Civil cards in Shavvinne of 5 or lower each counts influence twice.",
     effects: [{ type: EffectType.Static, id: EffectId.Secularism }],
-    art: "/cards/policies/shavvinne-b.png",
+    art: "/cards/policies/shavvinne-b-v2.png",
   },
   {
     id: PolicyId.SmarbbitA,
@@ -322,7 +322,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Scales,
     text: "Cards to be discarded in Smarbbit now go to opponent's pile instead.",
     effects: [{ type: EffectType.Static, id: EffectId.UnitedFront }],
-    art: "/cards/policies/smarbbit-a.png",
+    art: "/cards/policies/smarbbit-a-v2.png",
   },
   {
     id: PolicyId.SmarbbitB,
