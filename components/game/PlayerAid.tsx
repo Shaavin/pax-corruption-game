@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { DISTRICT_LABEL, districtOverviewArt } from "./Lane";
 import { EXPANSION_TERMS, TERMS } from "./terms";
+import type { DistrictId } from "@/lib/cards/schema";
 import { EXPANSION_RULEBOOK_URL, RULEBOOK_URL } from "@/lib/site";
 
-/** The printed player aid (Actions and Victories sides), side by side. */
+/** The printed player aid (Actions and Victories sides) side by side, the four District Overviews, and the terms. */
 export function PlayerAid({ onClose, expansion = false }: { onClose: () => void; expansion?: boolean }) {
   const base = expansion ? "/cards/expansion/aids" : "/cards/aids";
-  const [tab, setTab] = useState<"aid" | "terms">("aid");
+  const [tab, setTab] = useState<"aid" | "districts" | "terms">("aid");
   const terms = expansion ? [...TERMS, ...EXPANSION_TERMS] : TERMS;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -34,6 +36,7 @@ export function PlayerAid({ onClose, expansion = false }: { onClose: () => void;
           {(
             [
               ["aid", "Player aid"],
+              ["districts", "Districts"],
               ["terms", "Terms"],
             ] as const
           ).map(([id, label]) => (
@@ -61,6 +64,20 @@ export function PlayerAid({ onClose, expansion = false }: { onClose: () => void;
               </div>
             ))}
           </dl>
+        ) : tab === "districts" ? (
+          // How many civil cards of each value every district has, to compare at a glance.
+          <div className="grid max-h-[min(78dvh,40rem)] w-full grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-4">
+            {(Object.keys(DISTRICT_LABEL) as DistrictId[]).map((district) => (
+              <Image
+                key={district}
+                src={districtOverviewArt(district)}
+                alt={`${DISTRICT_LABEL[district]} district overview`}
+                width={825}
+                height={1125}
+                className="h-auto w-full rounded-xl shadow-2xl ring-1 ring-white/10"
+              />
+            ))}
+          </div>
         ) : (
         <div className="flex min-h-0 flex-wrap items-start justify-center gap-4">
           {[

@@ -1,11 +1,12 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { CardView } from "./CardView";
 import { InfoTip } from "./InfoTip";
 import { NetworkIcon } from "./NetworkIcon";
 import { TugBar, tugStateText } from "./TugBar";
 import { useNotice } from "./notice";
+import { usePeek } from "./peek";
 import { resolveCard, type FixtureCard } from "./layout-fixture";
 import { CardKind, type DistrictId, type PolicyIdValue } from "@/lib/cards/schema";
 import type { DistrictInfluence } from "@/lib/game/influence";
@@ -16,6 +17,11 @@ export const DISTRICT_LABEL: Record<DistrictId, string> = {
   shavvinne: "Shavvinne",
   smarbbit: "Smarbbit",
 };
+
+/** The printed District Overview card: the district's story and how many civil cards of each value (3–9) it has. */
+export function districtOverviewArt(district: DistrictId): string {
+  return `/cards/districts/${district}/overview.png`;
+}
 
 type Side = {
   cards: FixtureCard[];
@@ -259,15 +265,11 @@ function Plate({
             style={{ background: `var(--${district})`, "--glow": `var(--${district})` } as CSSProperties}
             aria-hidden
           />
-          <span
-            className="truncate text-[0.7rem] font-semibold tracking-[0.12em] uppercase @max-[15rem]:text-[0.55rem] @max-[15rem]:tracking-[0.04em]"
-            style={{ color: `var(--${district})` }}
-          >
-            {DISTRICT_LABEL[district]}
-          </span>
+          <DistrictName district={district} />
           <span className="contents @max-[15rem]:hidden">
           <InfoTip label="How to read a district">
-            The top row is <b>influence</b>, theirs on the left and yours on the right: civil card
+            Hover or tap the district&apos;s name for its overview card: how many civil cards of
+            each value it has. The top row is <b>influence</b>, theirs on the left and yours on the right: civil card
             values + 1 per support-pile card (+1 per Horsard network card with Planet Next). The higher
             total wins the district at an election; the plate border shows who leads. Below,
             the <b>support piles</b> pull a tug-of-war: lead by 9 in one district to declare
@@ -319,6 +321,50 @@ function Plate({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The district's name, which shows its District Overview card like any card: on hover or focus,
+ * or on a tap (touch has no hover; the next tap anywhere closes it).
+ */
+function DistrictName({ district }: { district: DistrictId }) {
+  const { setPeek } = usePeek();
+  const touch = useRef(false);
+  const name = DISTRICT_LABEL[district];
+  const show = (target: HTMLElement) => {
+    const box = target.getBoundingClientRect();
+    setPeek({ name: `${name} district overview`, art: districtOverviewArt(district), anchorX: box.left + box.width / 2 });
+  };
+  return (
+    <button
+      type="button"
+      aria-label={`Inspect the ${name} district overview`}
+      className="min-w-0 cursor-help truncate text-left text-[0.7rem] font-semibold tracking-[0.12em] uppercase decoration-dotted underline-offset-2 hover:underline @max-[15rem]:text-[0.55rem] @max-[15rem]:tracking-[0.04em]"
+      style={{ color: `var(--${district})` }}
+      // Pointer events, not mouse events: browsers follow a tap with compatibility mouse events,
+      // and a mouse-out right after it would close the overview the tap just opened.
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") show(event.currentTarget);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setPeek(null);
+      }}
+      onPointerDown={(event) => {
+        touch.current = event.pointerType !== "mouse";
+      }}
+      onClick={(event) => {
+        if (!touch.current) return;
+        touch.current = false;
+        show(event.currentTarget);
+      }}
+      onFocus={(event) => {
+        if (!touch.current) show(event.currentTarget);
+      }}
+      onBlur={() => setPeek(null)}
+    >
+      {name}
+    </button>
   );
 }
 

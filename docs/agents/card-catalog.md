@@ -25,7 +25,7 @@ When text in `lib/cards` disagrees with the TTS faces, the TTS faces win.
 | Deck | Contents |
 | --- | --- |
 | 2, 3 | Main deck (108), including real **General Election** art (replaces the placeholder SVGs) |
-| 4 | District overviews + policy overviews (8) |
+| 4 | District overviews + policy overviews (8). The district overviews (`public/cards/districts/<id>/overview.png`; their civil counts match the deck) open from a district's name on its plate and in the player aid's Districts tab (since 2026-11-29); the policy overviews aren't shown (the Policies dialog shows both policy cards). |
 | 5 | Monuments (8) |
 | 6 | Parties (8) |
 | 7 | District policies (4 double-sided; unique backs = the other side) |
