@@ -1,8 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  BallotIcon,
+  BasketIcon,
+  BoltIcon,
+  CoinIcon,
+  ColumnsIcon,
+  CrownIcon,
+  DiscardIcon,
+  FlagIcon,
+  GlobeIcon,
+  PersonIcon,
+  PlayIcon,
+  ScrollIcon,
+  SealIcon,
+  SeatIcon,
+} from "./action-icons";
 import { CardBack, CardView } from "./CardView";
+import { NetworkIcon } from "./NetworkIcon";
 import { usePlayerLabel, usePlayerNames } from "./players";
 import { usePeek } from "./peek";
 import { getCard } from "@/lib/cards/catalog";
@@ -13,6 +30,7 @@ import {
   logCardBack,
   type ActionLogCard,
   type ActionLogEntry,
+  type ActionLogKindId,
 } from "@/lib/game/action-log";
 import type { GameEvent, PlayerId } from "@/lib/game";
 
@@ -29,11 +47,26 @@ const BACK_SRC = {
   party: CardBack.party,
 } as const;
 
-const KIND_GLYPH: Partial<Record<ActionLogEntry["kind"], string>> = {
-  [ActionLogKind.Recruit]: "⚔",
-  [ActionLogKind.Election]: "✦",
-  [ActionLogKind.Proposal]: "⚖",
-  [ActionLogKind.Victory]: "★",
+/**
+ * What kind of move a tile is: its icon sits in the tile's corner (or fills a tile with no card),
+ * and its label heads the details. The icons and colors match the action cards beside the hand.
+ */
+const KIND_MARK: Record<ActionLogKindId, { icon: ReactNode; label: string; accent: string }> = {
+  [ActionLogKind.Play]: { icon: <PlayIcon />, label: "Played", accent: "#e7e5e4" },
+  [ActionLogKind.Recruit]: { icon: <FlagIcon />, label: "Recruited", accent: "#f0857a" },
+  [ActionLogKind.Construct]: { icon: <ColumnsIcon />, label: "Monument", accent: "#c6a56c" },
+  [ActionLogKind.Fund]: { icon: <CoinIcon />, label: "Funded a monument", accent: "#e0b45c" },
+  [ActionLogKind.Senate]: { icon: <SeatIcon />, label: "Senate", accent: "#b9a6e8" },
+  [ActionLogKind.Proposal]: { icon: <ScrollIcon />, label: "Policy", accent: "#8cc4ec" },
+  [ActionLogKind.Market]: { icon: <BasketIcon />, label: "From the Market", accent: "#f6a35c" },
+  [ActionLogKind.Party]: { icon: <PersonIcon />, label: "Party", accent: "#d6d3d1" },
+  [ActionLogKind.Election]: { icon: <BallotIcon />, label: "Election", accent: "#f5c76b" },
+  [ActionLogKind.Decree]: { icon: <SealIcon />, label: "Decree", accent: "#e9a8d0" },
+  [ActionLogKind.Discard]: { icon: <DiscardIcon />, label: "Discarded", accent: "#a8a29e" },
+  [ActionLogKind.Victory]: { icon: <CrownIcon />, label: "Victory", accent: "#f5c76b" },
+  [ActionLogKind.Ability]: { icon: <BoltIcon />, label: "Ability", accent: "#6ee7a8" },
+  [ActionLogKind.Network]: { icon: <NetworkIcon className="size-full" />, label: "Network", accent: "#6ee7a8" },
+  [ActionLogKind.Relation]: { icon: <GlobeIcon />, label: "Relations", accent: "#93c5fd" },
 };
 
 type HistoryRailProps = {
@@ -43,7 +76,8 @@ type HistoryRailProps = {
 
 /**
  * Hearthstone-style history: a column of recent actions on the left edge,
- * newest at the bottom, tinted by who acted. Hover or click a tile for details.
+ * newest at the bottom, tinted by who acted, with what kind of move each was in
+ * its corner. Hover or click a tile for details.
  */
 export function HistoryRail({ events, viewer }: HistoryRailProps) {
   const names = usePlayerNames();
@@ -151,9 +185,13 @@ function LogTile({ entry, viewer, active }: { entry: ActionLogEntry; viewer: Pla
       style={{ boxShadow: `0 0 0 ${active ? 2 : 1.5}px ${color}` }}
     >
       <TileFace entry={entry} />
-      {KIND_GLYPH[entry.kind] && entry.primary ? (
-        <span className="absolute right-0 bottom-0 z-10 rounded-tl-md bg-black/75 px-1 text-[0.55rem] leading-tight text-stone-100">
-          {KIND_GLYPH[entry.kind]}
+      {entry.primary ? (
+        <span
+          aria-hidden
+          className="absolute right-0 bottom-0 z-10 flex size-[1.05rem] items-center justify-center rounded-tl-md bg-black/80"
+          style={{ color: KIND_MARK[entry.kind].accent }}
+        >
+          <span className="flex size-3">{KIND_MARK[entry.kind].icon}</span>
         </span>
       ) : null}
     </span>
@@ -164,13 +202,17 @@ function TileFace({ entry }: { entry: ActionLogEntry }) {
   if (!entry.primary) {
     const tone =
       entry.kind === ActionLogKind.Victory
-        ? "bg-[var(--act)]/25 text-[var(--act)]"
+        ? "bg-[var(--act)]/25"
         : entry.district
-          ? `${DISTRICT_TONE[entry.district]} text-stone-950`
-          : "bg-white/8 text-stone-200";
+          ? DISTRICT_TONE[entry.district]
+          : "bg-white/8";
     return (
-      <span className={`flex h-full w-full items-center justify-center text-base ${tone}`}>
-        {KIND_GLYPH[entry.kind] ?? "•"}
+      <span
+        aria-hidden
+        className={`flex h-full w-full items-center justify-center ${tone}`}
+        style={{ color: entry.district && entry.kind !== ActionLogKind.Victory ? "#1c1917" : KIND_MARK[entry.kind].accent }}
+      >
+        <span className="flex size-5">{KIND_MARK[entry.kind].icon}</span>
       </span>
     );
   }
@@ -206,8 +248,15 @@ function LogPreview({ entry, top, viewer }: { entry: ActionLogEntry; top: number
       style={{ transform: `translateY(${top}px)` }}
     >
       <div className="glass-strong rounded-2xl p-3 shadow-[0_18px_48px_rgba(0,0,0,0.7)]">
-        <p className="label" style={{ color: seatColor(entry.player, viewer) }}>
-          {actor}
+        <p className="label flex items-center gap-1.5">
+          <span style={{ color: seatColor(entry.player, viewer) }}>{actor}</span>
+          <span aria-hidden className="text-stone-500">·</span>
+          <span className="flex items-center gap-1" style={{ color: KIND_MARK[entry.kind].accent }}>
+            <span aria-hidden className="flex size-3">
+              {KIND_MARK[entry.kind].icon}
+            </span>
+            {KIND_MARK[entry.kind].label}
+          </span>
         </p>
         <p className="mt-1 mb-2 max-w-72 text-sm leading-snug text-stone-100">{entry.summary}</p>
         <div className="flex flex-wrap items-end gap-2">

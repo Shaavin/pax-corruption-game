@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useNotice } from "./notice";
 import { usePeek, type PeekCard } from "./peek";
+import { BoltIcon, CoinIcon, ColumnsIcon, CrownIcon, FlagIcon, ScrollIcon, SeatIcon } from "./action-icons";
 
 export type ActionCardKind = "recruit" | "construct" | "propose" | "senate" | "fund" | "declare" | "free";
 
@@ -172,66 +173,5 @@ function ActionCard({
         )}
       </span>
     </button>
-  );
-}
-
-function FlagIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 21V4" />
-      <path d="M5 4h11l-2 4 2 4H5" fill="currentColor" fillOpacity="0.25" />
-    </svg>
-  );
-}
-
-function ColumnsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l9-5 9 5" fill="currentColor" fillOpacity="0.25" />
-      <path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18" />
-    </svg>
-  );
-}
-
-function ScrollIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 4h11v13a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-1h11v1a3 3 0 0 0 3 3" fill="currentColor" fillOpacity="0.2" />
-      <path d="M7 4a2 2 0 0 0-2 2v10M10 8h5M10 12h5" />
-    </svg>
-  );
-}
-
-function SeatIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 4h10v8H7z" fill="currentColor" fillOpacity="0.25" />
-      <path d="M5 12h14v3H5zM7 15v5M17 15v5" />
-    </svg>
-  );
-}
-
-function CoinIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="12" cy="7" rx="7" ry="3" fill="currentColor" fillOpacity="0.25" />
-      <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" />
-    </svg>
-  );
-}
-
-function CrownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5L3 8z" fill="currentColor" fillOpacity="0.3" />
-    </svg>
-  );
-}
-
-function BoltIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" fillOpacity="0.3" />
-    </svg>
   );
 }

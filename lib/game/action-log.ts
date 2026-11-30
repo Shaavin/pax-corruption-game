@@ -8,6 +8,7 @@ export const ActionLogKind = {
   Play: "play",
   Recruit: "recruit",
   Construct: "construct",
+  Fund: "fund",
   Senate: "senate",
   Proposal: "proposal",
   Market: "market",
@@ -17,6 +18,8 @@ export const ActionLogKind = {
   Discard: "discard",
   Victory: "victory",
   Ability: "ability",
+  Network: "network",
+  Relation: "relation",
 } as const;
 export type ActionLogKindId = (typeof ActionLogKind)[keyof typeof ActionLogKind];
 
@@ -177,7 +180,7 @@ function buildEntries(events: readonly GameEvent[], viewer: PlayerId): ActionLog
         break;
       case "monumentFunded":
         push({
-          kind: ActionLogKind.Construct,
+          kind: ActionLogKind.Fund,
           player: event.player,
           summary: `${who(event.player, viewer)} funded ${cardName(event.monumentCardId)} with ${cardName(event.cardId)}: it costs ${event.cost} now.`,
           primary: face(event.monumentCardId),
@@ -289,7 +292,7 @@ function buildEntries(events: readonly GameEvent[], viewer: PlayerId): ActionLog
         break;
       case "networkMoved":
         push({
-          kind: ActionLogKind.Ability,
+          kind: ActionLogKind.Network,
           player: event.player,
           summary: `${who(event.player, viewer)} moved ${event.cardIds.map(cardName).join(", ")} ${event.direction === "in" ? "into their network" : "from their network back to hand"}.`,
           primary: face(event.cardIds[0]!),
@@ -310,7 +313,7 @@ function buildEntries(events: readonly GameEvent[], viewer: PlayerId): ActionLog
         break;
       case "networkReturned":
         push({
-          kind: ActionLogKind.Ability,
+          kind: ActionLogKind.Network,
           player: event.player,
           summary: `${who(event.player, viewer)}'s network closed: ${event.cardIds.map(cardName).join(", ")} went back to hand.`,
           primary: face(event.cardIds[0]!),
@@ -370,7 +373,7 @@ function buildEntries(events: readonly GameEvent[], viewer: PlayerId): ActionLog
         break;
       case "relationGained":
         push({
-          kind: ActionLogKind.Ability,
+          kind: ActionLogKind.Relation,
           player: event.player,
           summary: `${who(event.player, viewer)} gained a relation with ${WORLD_POWER_NAME[event.power]} (now ${event.relation}).`,
           primary: null,
