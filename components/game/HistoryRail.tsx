@@ -125,12 +125,14 @@ export function HistoryRail({ events, viewer }: HistoryRailProps) {
     setHoveredId(entry.id);
   }
 
+  // The details open over the table, so the rail stacks above everything on it (the centre band,
+  // lanes and hand go up to z-30) and below the overlays and dialogs (z-40 and up).
   return (
     <aside
       ref={rootRef}
       aria-labelledby={labelId}
       data-tour="history"
-      className="relative z-20 flex h-full w-14 shrink-0 flex-col border-r border-[var(--line)] bg-black/30"
+      className="relative z-[35] flex h-full w-14 shrink-0 flex-col border-r border-[var(--line)] bg-black/30"
     >
       <div id={labelId} className="label shrink-0 py-2 text-center">
         Log
