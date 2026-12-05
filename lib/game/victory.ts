@@ -4,13 +4,13 @@ import { ownsMonument } from "./abilities.ts";
 import { activeDecrees, decreeSymbol, satisfiedDecrees } from "./decrees.ts";
 import { Phase, PLAYERS, VictoryKind, type GameEvent, type GameState, type PlayerId, type Victory } from "./types.ts";
 import { otherPlayer } from "./zones.ts";
-import { iconsDisabled, militaryLeadBonus, relationLeads, supportCount, victoryActive } from "./world.ts";
+import { iconsDisabled, militaryLeadBonus, relationLeads, supportCount, victoryActive, victoryOpenFor } from "./world.ts";
 
 export const MILITARY_LEAD = 3;
 export const POPULARITY_LEAD = 9;
 export const IDEOLOGICAL_COUNT = 4;
 export const POLITICAL_DECREES = 2;
-/** Expansion: Cultural Victory needs this many more monuments than the opponent. */
+/** Cultural Victory (expansion, or Hospitaller Chapel's owner) needs this many more monuments than the opponent. */
 export const CULTURAL_LEAD = 2;
 /** Expansion: Diplomatic Victory needs a higher relation with this many World Powers. */
 export const DIPLOMATIC_POWERS = 3;
@@ -103,7 +103,8 @@ export function declarableVictories(state: GameState, player: PlayerId): Victory
   const opponent = otherPlayer(player);
   const victories: Victory[] = [];
 
-  if (satisfiedDecrees(state, player).length >= POLITICAL_DECREES) {
+  // Roman Basilica (expansion) turns Political Victory off once built.
+  if (victoryActive(state, VictoryKind.Political) && satisfiedDecrees(state, player).length >= POLITICAL_DECREES) {
     victories.push({ kind: VictoryKind.Political, player });
   }
   // Expansion: Military, Popularity, Ideological, Cultural, Diplomatic need a legacy event to activate.
@@ -121,8 +122,9 @@ export function declarableVictories(state: GameState, player: PlayerId): Victory
   }
   const symbol = victoryActive(state, VictoryKind.Ideological) ? ideologicalSymbol(state, player) : null;
   if (symbol) victories.push({ kind: VictoryKind.Ideological, player, symbol });
+  // Base game: only Hospitaller Chapel's owner may declare Cultural Victory.
   if (
-    victoryActive(state, VictoryKind.Cultural) &&
+    victoryOpenFor(state, VictoryKind.Cultural, player) &&
     state.players[player].monuments.length - state.players[opponent].monuments.length >= CULTURAL_LEAD
   ) {
     victories.push({ kind: VictoryKind.Cultural, player });

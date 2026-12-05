@@ -206,16 +206,17 @@ function runElection(state: GameState, rng: Rng): GameState {
   assert(state.victory?.kind === VictoryKind.Civil && state.victory.player === winner, "Final election winner takes Civil");
 }
 
-// --- Roman Basilica (card updated 2026-11-18, Joe via Ian) ---------------------------------
-// "You immediately win Civil Victory when 1) you win the 3rd election or 2) the final election
-// is over." The 3rd election is the one in which the game's 3rd General Election card came up.
+// --- Hospitaller Chapel (base game, Joe 2026-12-04) -----------------------------------------
+// "You always win Civil Victory. If you have 2+ monuments more than opponent, you may declare
+// Cultural Victory." Ruled with Ian: its owner wins Civil when the final election is over,
+// whoever won it. (It replaced Roman Basilica, and its "3rd election" win, in base games.)
 {
-  const basilicaGame = (seed: number, winner: "owner" | "rival", outBefore: number, thisElection: number) => {
+  const chapelGame = (seed: number, winner: "owner" | "rival", outBefore: number, thisElection: number) => {
     const { state } = playToTurnOne(seed);
     const owner = state.activePlayer;
     const rival = otherPlayer(owner);
     state.players[owner].monuments = [
-      { instanceId: MonumentId.RomanBasilica, cardId: MonumentId.RomanBasilica, faceUp: true },
+      { instanceId: MonumentId.HospitallerChapel, cardId: MonumentId.HospitallerChapel, faceUp: true },
     ];
     sweepDistricts(state, winner === "owner" ? owner : rival);
     const ges = stripElections(state);
@@ -226,37 +227,32 @@ function runElection(state: GameState, rng: Rng): GameState {
     return { state, owner, rival };
   };
 
-  let game = basilicaGame(251, "owner", 2, 1);
+  let game = chapelGame(251, "owner", 2, 1);
+  assert(game.state.victory === null, "Winning the 3rd election no longer wins Civil (that was the old Roman Basilica)");
+  game = chapelGame(256, "rival", 3, 1);
   assert(
     game.state.victory?.kind === VictoryKind.Civil && game.state.victory.player === game.owner,
-    "Owner wins the election featuring the 3rd General Election: Civil Victory at once",
+    "Final election over: the Chapel's owner wins Civil, whoever won the election",
   );
-  game = basilicaGame(252, "owner", 1, 1);
-  assert(game.state.victory === null, "Winning the 2nd election is not enough");
-  game = basilicaGame(253, "owner", 1, 2);
-  assert(
-    game.state.victory?.player === game.owner,
-    "2nd and 3rd General Elections in one election: winning it counts as the 3rd",
-  );
-  game = basilicaGame(254, "rival", 2, 1);
-  assert(game.state.victory === null, "The opponent wins the 3rd election: no Basilica victory");
-  game = basilicaGame(255, "owner", 3, 0);
-  assert(game.state.victory === null, "An election after the 3rd (no new card in it) doesn't count");
-  game = basilicaGame(256, "rival", 3, 1);
-  assert(
-    game.state.victory?.kind === VictoryKind.Civil && game.state.victory.player === game.owner,
-    "Final election over: the Basilica owner wins Civil, whoever won the election",
-  );
+  game = chapelGame(258, "owner", 3, 1);
+  assert(game.state.victory?.player === game.owner, "…and of course when they won it too");
 
   const { state } = playToTurnOne(257);
   const owner = state.activePlayer;
-  state.players[owner].monuments = [{ instanceId: MonumentId.RomanBasilica, cardId: MonumentId.RomanBasilica, faceUp: true }];
+  const rival = otherPlayer(owner);
+  const built = (id: string) => ({ instanceId: id, cardId: id, faceUp: true });
+  state.players[owner].monuments = [built(MonumentId.HospitallerChapel), built(MonumentId.DragonGate)];
   state.phase = "politics";
-  state.players[owner].electionWins = 3;
   assert(
     !declarableVictories(state, owner).some((v) => v.kind === VictoryKind.Civil),
-    "Nothing to declare: the Basilica wins automatically",
+    "Nothing to declare: the Chapel wins Civil automatically",
   );
+  assert(declarableVictories(state, owner).some((v) => v.kind === VictoryKind.Cultural), "Chapel owner, 2 monuments ahead: Cultural Victory (base game)");
+  state.players[rival].monuments = [built(MonumentId.ModelSociety)];
+  assert(!declarableVictories(state, owner).some((v) => v.kind === VictoryKind.Cultural), "Only 1 ahead: no Cultural Victory");
+  state.players[owner].monuments = [built(MonumentId.DragonGate), built(MonumentId.SpaceAgency)];
+  state.players[rival].monuments = [];
+  assert(!declarableVictories(state, owner).some((v) => v.kind === VictoryKind.Cultural), "Without the Chapel, a base game has no Cultural Victory");
 }
 
 // --- De Jures per district (empty districts fail for both: Joe via Ian, 2026-11-17) ------------------
@@ -300,4 +296,4 @@ function runElection(state: GameState, rng: Rng): GameState {
   assert(!meetsDecree(state, 1, DecreeId.Profectus), "…and the trailing player doesn't");
 }
 
-report("Election ok: GE opens phase (Market 8, order unchanged), resolution, decree choice, tie-breaks, final Civil, Roman Basilica, De Jures, Profectus.");
+report("Election ok: GE opens phase (Market 8, order unchanged), resolution, decree choice, tie-breaks, final Civil, Hospitaller Chapel (Civil at the end, Cultural), De Jures, Profectus.");

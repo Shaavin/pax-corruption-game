@@ -50,6 +50,9 @@ export function seatVictories(
 ): Partial<Record<VictoryKindId, SeatVictory>> {
   if (!race) return {};
   return Object.fromEntries(
-    race.rows.map((row) => [row.kind, { kind: row.kind, active: row.active, standing: row[seat] }]),
+    race.rows.map((row) => [
+      row.kind,
+      { kind: row.kind, active: row.active && (row.onlyFor === undefined || row.onlyFor === seat), standing: row[seat] },
+    ]),
   );
 }

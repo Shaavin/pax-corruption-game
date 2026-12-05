@@ -48,7 +48,7 @@
  * and how many cards each seat is short of a monument it could build (the opponent's counted
  * from what can be seen).
  */
-import { getCard, MAIN_DECK, MONUMENTS, PARTIES, POLICIES } from "../cards/catalog.ts";
+import { getCard, MAIN_DECK, MONUMENTS, monumentsFor, partiesFor, POLICIES } from "../cards/catalog.ts";
 import { EVENTS, ExpansionVictory, isEventId, WORLD_POWERS } from "../cards/expansion.ts";
 import { CardKind, DecreeId, DISTRICTS, SYMBOLS, type DistrictId, type SymbolId } from "../cards/schema.ts";
 import { activeDecrees, decreeSymbol, meetsDecree, passesDeJuresIn } from "./decrees.ts";
@@ -66,6 +66,20 @@ import { iconsDisabled, militaryLeadBonus, relationLeads, supportCount, victoryA
 import { otherPlayer } from "./zones.ts";
 
 export const FEATURE_VERSION = "pax-features-7";
+
+/**
+ * Hospitaller Chapel and the Renaissance Party (base game, 2026-12-04) take the feature slots of
+ * Roman Basilica and the Trinity Party, the cards they replace there, so the layout and the
+ * shipped networks stay as they were. The `expansion` feature tells the two games apart.
+ * (The base networks learned the old Basilica, whose end-of-game Civil win the Chapel keeps.)
+ */
+const SLOT_MONUMENTS = monumentsFor(true);
+const SLOT_PARTIES = partiesFor(true);
+const SLOT_OF: Record<string, string> = Object.fromEntries([
+  ...monumentsFor(false).map((monument, index) => [monument.id, SLOT_MONUMENTS[index]!.id]),
+  ...partiesFor(false).map((party, index) => [party.id, SLOT_PARTIES[index]!.id]),
+]);
+const slot = (id: string): string => SLOT_OF[id] ?? id;
 
 /** Victories Legacy & Diplomacy can leave inactive. */
 const SWITCHABLE = ["military", "popularity", "ideological", "cultural", "diplomatic"];
@@ -99,8 +113,8 @@ const SPARSE = (() => {
     for (const district of DISTRICTS) add(`senate:${slot}:district:${district}`);
     for (const kind of SENATE_KINDS) add(`senate:${slot}:kind:${kind}`);
   }
-  for (const monument of MONUMENTS) for (const where of ["available", "mine", "theirs"]) add(`monument:${monument.id}:${where}`);
-  for (const party of PARTIES) for (const whose of ["mine", "theirs"]) add(`party:${party.id}:${whose}`);
+  for (const monument of SLOT_MONUMENTS) for (const where of ["available", "mine", "theirs"]) add(`monument:${monument.id}:${where}`);
+  for (const party of SLOT_PARTIES) for (const whose of ["mine", "theirs"]) add(`party:${party.id}:${whose}`);
   for (const district of DISTRICTS) for (const side of ["neutral", "a", "b"]) add(`policy:${district}:${side}`);
   for (const decree of DECREES) for (const fact of ["active", "iMeet", "theyMeet"]) add(`decree:${decree}:${fact}`);
   for (const phase of PHASES) for (const mover of ["me", "them"]) add(`phase:${phase}:${mover}`);
@@ -146,7 +160,7 @@ const DENSE_NAMES = (() => {
     names.push(`propose:votes${whose}`, `propose:passes${whose}`);
     for (const district of DISTRICTS) names.push(`propose:${district}:opens${whose}`);
   }
-  for (const monument of MONUMENTS) names.push(`monument:${monument.id}:funded`);
+  for (const monument of SLOT_MONUMENTS) names.push(`monument:${monument.id}:funded`);
   names.push("monument:cheapestCost", "monument:shortMine", "monument:shortTheirsSeen");
   return names;
 })();
@@ -248,11 +262,11 @@ export function encodeState(state: GameState, seat: PlayerId): Features {
     if ("district" in def) set(`senate:${slot}:district:${def.district}`);
     set(`senate:${slot}:kind:${def.kind}`);
   });
-  for (const monument of state.availableMonuments) set(`monument:${monument.cardId}:available`);
-  for (const monument of me.monuments) set(`monument:${monument.cardId}:mine`);
-  for (const monument of opponent.monuments) set(`monument:${monument.cardId}:theirs`);
-  if (me.partyId) set(`party:${me.partyId}:mine`);
-  if (opponent.partyId) set(`party:${opponent.partyId}:theirs`);
+  for (const monument of state.availableMonuments) set(`monument:${slot(monument.cardId)}:available`);
+  for (const monument of me.monuments) set(`monument:${slot(monument.cardId)}:mine`);
+  for (const monument of opponent.monuments) set(`monument:${slot(monument.cardId)}:theirs`);
+  if (me.partyId) set(`party:${slot(me.partyId)}:mine`);
+  if (opponent.partyId) set(`party:${slot(opponent.partyId)}:theirs`);
   for (const district of DISTRICTS) {
     const policy = state.policy[district];
     set(`policy:${district}:${policy ? policy.slice(policy.lastIndexOf("-") + 1) : "neutral"}`);
@@ -442,8 +456,8 @@ function fillDense(state: GameState, seat: PlayerId, dense: Float32Array, counts
     for (const district of DISTRICTS) push(opens.has(district) ? 1 : 0);
   }
   // Fund a monument: what's tucked under each, the cheapest cost, and how short each seat is.
-  for (const monument of MONUMENTS) {
-    const up = state.availableMonuments.find((entry) => entry.cardId === monument.id);
+  for (const monument of SLOT_MONUMENTS) {
+    const up = state.availableMonuments.find((entry) => slot(entry.cardId) === monument.id);
     push(up ? fundedCards(state, up.instanceId).length / 4 : 0);
   }
   const theirsSeen = [...opponent.hand.filter((card) => card.faceUp), ...opponent.network];

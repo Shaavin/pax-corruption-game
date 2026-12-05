@@ -32,13 +32,13 @@ Five victories. Civil is checked at the end of the final election. **All others 
 
 | Victory | Condition (player aid wording) | Detail |
 | --- | --- | --- |
-| Civil | Win the final election of the game | Triggers at game end, not declared. Final election = the election phase in which the last General Election leaves the deck. Exception: Roman Basilica's owner wins it automatically by winning the 3rd election (the one featuring the 3rd General Election card), or when the final election is over, whoever won it. |
+| Civil | Win the final election of the game | Triggers at game end, not declared. Final election = the election phase in which the last General Election leaves the deck. Exception (base game): Hospitaller Chapel's owner wins it when the final election is over, whoever won it. |
 | Political | Achieve 2 active decree objectives | You must currently satisfy the conditions of 2 **active** decrees. Decrees are shared; it does not matter who activated them. |
 | Military | Lead by 3+ partisans | You have recruited partisans 3+ more times than the opponent. |
 | Popularity | Lead by 9+ support in a district | 9+ more cards in **one** of your support piles than the opponent's pile for that district. |
 | Ideological | Most total copies of your ideology (at least 4) | See [Ideological Victory](#ideological-victory). |
 
-The rulebook calls these "active victories". In the base game all five are always active. (The expansion adds inactive victories.)
+The rulebook calls these "active victories". In the base game all five are always active. (The expansion adds inactive victories.) In a base game, Hospitaller Chapel's owner may also declare Cultural Victory (2+ more monuments than the opponent); nobody else can.
 
 ## Zones
 
@@ -110,9 +110,9 @@ Players alternate. Each turn: **Action → Politics → Income**.
 
 ### Action step
 
-Exactly **one** main action (mandatory) and any number of free actions, in any order. Each alliance or monument grants its free action **once per turn**. You may not take a free action that leaves you unable to do a main action (FAQ).
+Exactly **one** main action (mandatory) and at most **one** free action, in either order (Joe, 2026-12-04; before, any number, each card once per turn). Free actions come from alliances, monuments, and East events; **moving cards into the network** is one too (see [Network](#network)). Kybernetik Inc. ("Right after main action") is not a free action and can be used whether or not the free action was taken. You may not take a free action that leaves you unable to do a main action (FAQ).
 
-**Main-action ruling (Ian, 2026-11-14).** If you can reach a main action this turn, directly or by way of free actions (e.g. an East event taking a card from the Market), you must take one. Before your main action, a free action that would leave no main action reachable is not allowed. (Kybernetik Inc. comes only after the main action, since 2026-11-26.) If no main action can be reached at all, you are **stuck**: draw a card (even past the hand limit) instead of the main action, take **no** free actions that turn, then play Politics and Income as usual. Setting cards aside (Planet Next bank, Consultative Office, East reveal) is not a free action and is unaffected.
+**Main-action ruling (Ian, 2026-11-14).** If you can reach a main action this turn, directly or by way of free actions (e.g. an East event taking a card from the Market), you must take one. Before your main action, a free action that would leave no main action reachable is not allowed. (Kybernetik Inc. comes only after the main action, since 2026-11-26.) If no main action can be reached at all, you are **stuck**: draw a card (even past the hand limit) instead of the main action, take **no** free actions that turn, then play Politics and Income as usual. Moving cards into the network is a free action (since 2026-12-04), so a stuck turn can't do it either; taking cards out of the network is unaffected.
 
 Main actions:
 
@@ -209,7 +209,7 @@ After a turn ends with **no cards in the Market**, decide the winner:
 ### Resolving an election
 
 1. The winner **chooses** and activates as many inactive decree objectives as the number of General Elections set aside during this phase (every General Election revealed during the election counts, including mid-turn ones; extras beyond the remaining inactive decrees are forgotten). (Beginner tip: by default, pick one whose symbol matches your party.)
-2. Roman Basilica: if this election featured the game's 3rd General Election card and the Basilica owner won it, they win Civil Victory at once. If this was the final election, the Basilica owner wins Civil Victory whoever won it.
+2. Hospitaller Chapel (base game): if this was the final election, the Chapel's owner wins Civil Victory whoever won it.
 3. Otherwise, if this was the final election, the game ends with Civil Victory for its winner.
 3. Otherwise replenish the Market to 5. Play resumes normally. A General Election revealed by this replenish starts a new phase.
 
@@ -293,7 +293,8 @@ Rulings carried over from earlier play (still consistent with current text):
 | Planet Next | Horsard | Liberal (5) | chart | You enable network in Horsard. Each card in your Horsard network provides +1 influence in Horsard. |
 | Space Academy | Horsard | Innovative (4) | atom | You may discard up to 1 of the cards to another support pile each time you discard. |
 | Civil Service | Shavvinne | Republican (8) | chart | Opponent cannot win a district where they don't have more civil cards. |
-| Roman Basilica | Shavvinne | Trinity (1) | crown | You immediately win Civil Victory when 1) you win the 3rd election or 2) the final election is over. |
+| Hospitaller Chapel | Shavvinne | Renaissance (1), base game only | crown | You always win Civil Victory. If you have 2+ monuments more than opponent, you may declare Cultural Victory. |
+| Roman Basilica | Shavvinne | Trinity (1), Legacy & Diplomacy only | crown | When built, disable Political Victory (can't be enabled by a Legacy Event) and flip all Legacy Victories to inactive. |
 | Model Society | Smarbbit | Socialist (7) | scales | You can now have 2 alliances in a district. Draw a card when you play an alliance. |
 | Smart Doctrine | Smarbbit | Conservative (2) | all four, dotted (conditional) | This monument provides a matching ideological symbol for each active decree currently. |
 
@@ -302,7 +303,9 @@ Notes:
 - **Space Academy** (was Space Agency; revised 2026-11-18): owner only; each time you discard, you may move **one** of those cards to another of your piles. It never moves the opponent's discards and does not change which printed districts an action spent (Martial Law still checks printed district).
 - **Dragon Gate**: the extra draw is its own step at the end of income. A General Election drawn there is set aside as usual and does not interrupt the step.
 - **Smart Doctrine**: one private copy of each active decree's symbol (0–4 copies).
-- **Roman Basilica** (revised 2026-11-18): nothing to declare. Its owner wins Civil Victory **at once** when they win the 3rd election, meaning the election in which the game's 3rd General Election card came up (not the 3rd election phase). Separately, when the final election is over, the owner wins Civil Victory **whoever won it**. Only counts while they own the Basilica.
+- **Order 1 by game** (Joe, 2026-12-04): a base game uses the **Renaissance Party** and **Hospitaller Chapel**; Legacy & Diplomacy uses the **Trinity Party** and **Roman Basilica**. Same starting cards and symbol; only the monument differs. Each game deals from 8 parties and builds from 8 monuments.
+- **Hospitaller Chapel** (base game, 2026-12-04): nothing to declare for Civil. When the final election is over, its owner wins Civil Victory **whoever won it** (ruled with Ian). Its owner may also declare Cultural Victory in the Politics step with 2+ more monuments than the opponent (the Chapel counts).
+- **Roman Basilica** (Legacy & Diplomacy, 2026-12-04): whoever builds it, Political Victory is off for the rest of the game, and every active legacy victory (Military, Popularity, Ideological, Cultural, Diplomatic) flips back to inactive. Later legacy events may activate them again (Ian, 2026-12-04); never Political. (It replaced the 2026-11-18 text: win Civil at the 3rd election or the end of the final one.)
 - **Planet Next** (revised 2026-11-18): enables the Horsard [network](#network) for its owner. Each card in the owner's Horsard network gives +1 influence in Horsard (it goes when the card leaves the network).
 
 ### Network
@@ -311,7 +314,8 @@ Defined 2026-11-18 (Joe, via Ian). A **network** is a voluntarily revealed part 
 
 - Disabled by default. An ability enables it for one district; only cards of that district can go into that network.
 - **Exclusive by default**: it belongs to the ability's owner (Planet Next's owner, an East event's buyer) unless the card says "both players" (Consultative Office). Foreign Influence setup events have no owner and apply to both.
-- During your own turn (action, politics, or income step) you may freely move cards from hand into an enabled network, and back out.
+- **Moving cards in is a free action** (Joe, 2026-12-04): the turn's one free action, in the action step only. Any number of cards go in under it (ruled with Ian): the first card starts it, and more may follow until you do anything else. Before your main action, only while a main action stays playable.
+- **Taking cards out** stays free: any time during your own turn (action, politics, or income step).
 - Network cards are usable **as if in hand** for any action. Nothing else interacts with them: conspiracies don't wipe them, and they are never discarded except when spent.
 - When a network is **disabled** (the policy changes, the event leaves play), its cards go straight back to the hand, even past the hand limit. No discard; you just can't take a Market card or draw at income until you're under the limit.
 - Enabled by: Consultative Office (Smarbbit, both players), Planet Next (Horsard, owner), East events Magic Realms / Private Islands / Rocky Bunkers / Unaccounted Pop. (their district, buyer).

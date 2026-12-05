@@ -28,7 +28,7 @@ export function handCardBlockReason(state: GameState, player: PlayerId, instance
     return "This card isn't played to the table.";
   }
   if (state.turn.mainActionDone) {
-    return "You've already taken your main action this turn. Use a free action, or end the action step.";
+    return "You've already taken your main action this turn. Use your free action, or end the action step.";
   }
   const blocked = playBlockReason(state, card.cardId);
   if (blocked) return `${blocked}.`;

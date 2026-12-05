@@ -20,12 +20,14 @@ When text in `lib/cards` disagrees with the TTS faces, the TTS faces win.
 
 ### TTS deck map
 
+**Card updates (2026-12-04, Joe via Ian).** Screenshots override the TTS save for: the **Renaissance Party** (`parties/party-renaissance.png`, base game) and **Hospitaller Chapel** (`monuments/hospitaller-chapel.png`, base game), the **Trinity Party** (`parties/party-1-v2.png`, new flavor text; Legacy & Diplomacy only) and **Roman Basilica** (`monuments/roman-basilica-v3.png`, new ability; Legacy & Diplomacy only), the four **district overviews** (`overview-v2.png`), and both **Dragonara policies** (`dragonara-a-v3.png`, `dragonara-b-v3.png`; the old faces showed the card shrunk inside a border). All fitted like the 2026-11-29 policies: 1 px page edge dropped, scaled to 825 wide, cropped evenly to 1125. Joe's package also held Consultative Office's **pre-network** face ("set aside faced-up Smarbbit cards"); it was not used, since the 2026-11-18 network wording is current. `scripts/ingest-tts.py` still writes the old names from the TTS save: don't let a re-ingest bring them back.
+
 `TS_Save_1.json` has 21 `CustomDeck` entries. Sheets are 10×7 grids of 880×1232 cards (8800×8624 px). Cached file name = the URL with every non-alphanumeric character removed. `CardID = deckId * 100 + index`.
 
 | Deck | Contents |
 | --- | --- |
 | 2, 3 | Main deck (108), including real **General Election** art (replaces the placeholder SVGs) |
-| 4 | District overviews + policy overviews (8). The district overviews (`public/cards/districts/<id>/overview.png`; their civil counts match the deck) open from a district's name on its plate and in the player aid's Districts tab (since 2026-11-29); the policy overviews aren't shown (the Policies dialog shows both policy cards). |
+| 4 | District overviews + policy overviews (8). The district overviews (`public/cards/districts/<id>/overview-v2.png`, Joe's full faces from 2026-12-04; their civil counts match the deck) open from a district's name on its plate and in the player aid's Districts tab (since 2026-11-29); the policy overviews aren't shown (the Policies dialog shows both policy cards). |
 | 5 | Monuments (8) |
 | 6 | Parties (8) |
 | 7 | District policies (4 double-sided; unique backs = the other side) |
@@ -111,7 +113,8 @@ Ability ids are a registry in the engine. New card text means a new handler or a
 
 | Order | Party | Symbol | Starting cards (district) | Monument |
 | --- | --- | --- | --- | --- |
-| 1 | Trinity Party | crown | Architecture Inc. (S); Divine Inquisitors (S); 9 – Roman Church (S); 8 – Fundamentalists (M) | Roman Basilica |
+| 1 | Renaissance Party (base game) | crown | Architecture Inc. (S); Divine Inquisitors (S); 9 – Roman Church (S); 8 – Fundamentalists (M) | Hospitaller Chapel |
+| 1 | Trinity Party (Legacy & Diplomacy) | crown | same as Renaissance | Roman Basilica |
 | 2 | Conservative Party | crown | Capitol Inc. (M); Project Habitat (M); 8 – Conservatives (M); 8 – Estate Moguls (H) | Smart Doctrine |
 | 3 | Progressive Party | atom | District Governor (D); Urban Aristocrats (D); 8 – Grand Justices (D); 5 – Royal Academy (S) | Intel Network |
 | 4 | Innovative Party | atom | Financial Bankers (H); Foreign Inc. (H); 8 – Professors (D); 7 – Regulators (H) | Space Academy (id `space-agency`) |
@@ -122,7 +125,7 @@ Ability ids are a registry in the engine. New card text means a new handler or a
 
 D = Dragonara, H = Horsard, S = Shavvinne, M = Smarbbit. Where a name has several copies (District Governor, Foreign Inc.), the starting card is the one in the listed district.
 
-Guaranteed monuments that share a district: Progressive + Global (Dragonara), Innovative + Liberal (Horsard), Trinity + Republican (Shavvinne), Conservative + Socialist (Smarbbit). Ruled 2026-11-11: that's fine; available monuments may share a district.
+Guaranteed monuments that share a district: Progressive + Global (Dragonara), Innovative + Liberal (Horsard), Renaissance or Trinity + Republican (Shavvinne), Conservative + Socialist (Smarbbit). Ruled 2026-11-11: that's fine; available monuments may share a district.
 
 ## Alliances (base, 24)
 

@@ -2,8 +2,8 @@ import {
   findDeckCards,
   getParty,
   MAIN_DECK,
-  MONUMENTS,
-  PARTIES,
+  monumentsFor,
+  partiesFor,
 } from "../cards/catalog.ts";
 import { CardKind, DISTRICTS, type DistrictId, type PartyIdValue } from "../cards/schema.ts";
 import { initialDecrees } from "./decrees.ts";
@@ -129,7 +129,9 @@ export function createGame(rng: Rng, options: GameOptions): GameState {
   // every seed's deal) stays the same; the board now always matches the physical table.
   rng.shuffle(DISTRICTS);
   const districtOrder = [...TABLE_DISTRICT_ORDER];
-  const parties = rng.shuffle(PARTIES.map((party) => party.id));
+  // Order 1 is the Renaissance Party in a base game, the Trinity Party with the expansion: same
+  // place in the list, so every seed deals as before.
+  const parties = rng.shuffle(partiesFor(Boolean(options.expansion)).map((party) => party.id));
   const dealtParties: Record<PlayerId, PartyIdValue[]> = {
     0: parties.slice(0, 2),
     1: parties.slice(2, 4),
@@ -191,7 +193,7 @@ export function revealParties(state: GameState): GameEvent[] {
   state.players[0].partyId = party0;
   state.players[1].partyId = party1;
   const chosen = new Set<PartyIdValue>([party0, party1]);
-  state.unusedParties = PARTIES.map((party) => party.id).filter(
+  state.unusedParties = partiesFor(setup.expansion !== null).map((party) => party.id).filter(
     (id) => !chosen.has(id),
   );
 
@@ -332,7 +334,7 @@ function dealMonuments(state: GameState, rng: Rng): GameEvent[] {
     getParty(secondParty).guaranteedMonumentId,
   ];
   const rest = rng.shuffle(
-    MONUMENTS.map((monument) => monument.id).filter(
+    monumentsFor(Boolean(state.setup?.expansion)).map((monument) => monument.id).filter(
       (id) => !guaranteed.includes(id),
     ),
   );

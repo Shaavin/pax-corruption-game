@@ -128,8 +128,8 @@ function leaning(state: GameState, seat: PlayerId, agenda: AgendaId): number {
   if (partyId) {
     const party = getParty(partyId);
     if (agenda === Agenda.Ideology) value += 0.15;
-    if (agenda === Agenda.Monuments && party.guaranteedMonumentId !== MonumentId.RomanBasilica) value += 0.1;
-    if (agenda === Agenda.Elections && party.guaranteedMonumentId === MonumentId.RomanBasilica) value += 0.3;
+    // Hospitaller Chapel wins Civil Victory at the end and opens Cultural: monuments matter more.
+    if (agenda === Agenda.Monuments) value += party.guaranteedMonumentId === MonumentId.HospitallerChapel ? 0.3 : 0.1;
     if (agenda === Agenda.Decrees && party.guaranteedMonumentId === MonumentId.SmartDoctrine) value += 0.2;
   }
   return value;

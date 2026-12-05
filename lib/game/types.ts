@@ -130,8 +130,17 @@ export type TurnState = {
   mainActionDone: boolean;
   /** Kybernetik Inc.: no income step this turn (so no Market refill either). */
   skipIncome: boolean;
-  /** Instance ids of alliances/monuments whose free action was used this turn. */
+  /**
+   * The turn's free action (one per turn since 2026-12-04): the instance id of the alliance,
+   * monument, or East event used, or `"network"` for moving cards into the network. Kybernetik
+   * Inc. is not a free action, but its use is recorded here too (it ends the action step).
+   */
   freeActionsUsed: string[];
+  /**
+   * Moving cards into the network is the turn's free action, and any number of cards may go in:
+   * true while that free action is under way, so more cards may follow until another action.
+   */
+  addingToNetwork?: boolean;
 };
 
 /** An event played for its effect, sitting in the common area. */
@@ -588,6 +597,8 @@ export type GameEvent =
   | { type: "eventsRemoved"; cardIds: string[]; reason: "market" | "legacy" | "discard" }
   | { type: "relationGained"; player: PlayerId; power: WorldPowerId; relation: number }
   | { type: "victoryActivated"; player: PlayerId; victory: ExpansionVictoryId }
+  /** Roman Basilica built: Political Victory off, these legacy victories flipped back to inactive. */
+  | { type: "basilicaBuilt"; player: PlayerId; flipped: ExpansionVictoryId[] }
 
 export type ApplyResult = {
   state: GameState;

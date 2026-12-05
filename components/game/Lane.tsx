@@ -20,7 +20,7 @@ export const DISTRICT_LABEL: Record<DistrictId, string> = {
 
 /** The printed District Overview card: the district's story and how many civil cards of each value (3–9) it has. */
 export function districtOverviewArt(district: DistrictId): string {
-  return `/cards/districts/${district}/overview.png`;
+  return `/cards/districts/${district}/overview-v2.png`;
 }
 
 type Side = {
@@ -377,7 +377,7 @@ function NetworkMark({ district, reach }: { district: DistrictId; reach: Network
   const notify = useNotice();
   const name = DISTRICT_LABEL[district];
   const text = reach.you
-    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. During your turn, move ${name} cards from your hand into your network: they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them.`
+    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. In your action step, moving ${name} cards from your hand into your network is your free action (as many cards as you like): they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them. Take them back out any time in your turn.`
     : `Your opponent's network is enabled in ${name}, but not yours: only they can keep ${name} cards there, outside their hand limit.`;
   return (
     <button

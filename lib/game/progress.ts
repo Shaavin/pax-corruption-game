@@ -1,7 +1,6 @@
-import { MonumentId, SYMBOLS, type DistrictId, type SymbolId } from "../cards/schema.ts";
-import { ownsMonument } from "./abilities.ts";
+import { SYMBOLS, type DistrictId, type SymbolId } from "../cards/schema.ts";
 import { activeDecrees, satisfiedDecrees } from "./decrees.ts";
-import { GENERAL_ELECTION_COUNT, ROMAN_BASILICA_ELECTION, tallyElection, type ElectionTally } from "./election.ts";
+import { civilVictor, GENERAL_ELECTION_COUNT, tallyElection, type ElectionTally } from "./election.ts";
 import { VictoryKind, type GameState, type PlayerId, type VictoryKindId } from "./types.ts";
 import {
   CULTURAL_LEAD,
@@ -36,6 +35,8 @@ export type VictoryRaceRow = {
   kind: VictoryKindId;
   /** Expansion: off until a legacy event activates it. */
   active: boolean;
+  /** Only this player can win it (base-game Cultural Victory: Hospitaller Chapel's owner). */
+  onlyFor?: PlayerId;
   standing: Record<PlayerId, VictoryStanding>;
 };
 
@@ -46,12 +47,8 @@ export type VictoryRace = {
     electionsLeft: number;
     /** Who would win the election if it were scored now (null: setup). */
     projected: PlayerId | null;
-    /**
-     * Roman Basilica owner. `thirdOpen`: the 3rd election (the one featuring the 3rd General
-     * Election card) is still ahead or under way, so winning it wins Civil; otherwise only the
-     * final election's end does.
-     */
-    basilica: { player: PlayerId; thirdOpen: boolean } | null;
+    /** Hospitaller Chapel's owner (base game): wins Civil Victory when the final election is over, whoever wins it. */
+    chapel: PlayerId | null;
   };
 };
 
@@ -147,21 +144,25 @@ export function victoryRace(state: GameState, tally?: ElectionTally): VictoryRac
     );
   }
 
-  const basilicaOwner = ([0, 1] as const).find((player) => ownsMonument(state, player, MonumentId.RomanBasilica));
+  // Hospitaller Chapel (base game): its owner alone may declare Cultural Victory.
+  const chapel = civilVictor(state);
+  if (!state.expansion && chapel !== null) {
+    rows.push({
+      kind: VictoryKind.Cultural,
+      active: true,
+      onlyFor: chapel,
+      standing: both((player) => {
+        const row = standing(lead(player, (seat) => state.players[seat].monuments.length), CULTURAL_LEAD);
+        return player === chapel ? row : { ...row, met: false };
+      }),
+    });
+  }
   return {
     rows,
     civil: {
       electionsLeft: Math.max(0, GENERAL_ELECTION_COUNT - state.electionsOut.length),
       projected: state.phase === "setup" || state.firstPlayer === null ? null : (tally ?? tallyElection(state)).winner,
-      basilica:
-        basilicaOwner === undefined
-          ? null
-          : {
-              player: basilicaOwner,
-              thirdOpen:
-                state.electionsOut.length - (state.election.active ? state.election.generalElections : 0) <
-                ROMAN_BASILICA_ELECTION,
-            },
+      chapel,
     },
   };
 }

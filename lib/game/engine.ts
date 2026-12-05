@@ -36,6 +36,7 @@ import {
   type FreeActionAction,
   type GameEvent,
   type GameState,
+  type NetworkAction,
   type PlayerId,
 } from "./types.ts";
 import { declarableVictories, endGame, sameVictory } from "./victory.ts";
@@ -59,6 +60,11 @@ export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
   }
   if (next.phase !== Phase.Setup && next.phase !== Phase.DecreeChoice && action.player !== currentActor(next)) {
     throw new IllegalActionError("It is not this player's turn");
+  }
+
+  // Adding cards to the network (the turn's free action) lasts until the player does anything else.
+  if (action.type !== "toNetwork" && action.type !== "fromNetwork" && action.type !== "setAside") {
+    next.turn.addingToNetwork = false;
   }
 
   switch (action.type) {
@@ -112,12 +118,16 @@ export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
       applyFreeAction(next, action, rng, events);
       break;
     case "toNetwork":
+      requireNetworkKeepsMain(next, action.player);
+      applyNetworkMove(next, action, events);
+      break;
     case "fromNetwork":
       applyNetworkMove(next, action, events);
       break;
     case "setAside":
       // Records from before the network (engine < 2026-11-18.1): Planet Next bank,
       // Consultative Office, and East reveals all became the network.
+      requireNetworkKeepsMain(next, action.player);
       applyNetworkMove(next, { type: "toNetwork", player: action.player, instanceIds: action.instanceIds }, events);
       break;
     case "influenceSenate":
@@ -210,6 +220,28 @@ function isChoiceAction(action: Action): boolean {
   );
 }
 
+/**
+ * Adding cards to the network is a free action (2026-12-04), so before the main action it must
+ * leave one reachable. Network cards stay usable as if in hand, so a main action playable now
+ * stays playable; one reachable only through another free action would be lost (one per turn).
+ * A stuck turn has none, so no network either.
+ */
+function networkKeepsMain(state: GameState, player: PlayerId): boolean {
+  return state.phase !== Phase.Action || state.turn.mainActionDone || mainActions(state, player).length > 0;
+}
+
+function requireNetworkKeepsMain(state: GameState, player: PlayerId): void {
+  if (!networkKeepsMain(state, player)) {
+    throw new IllegalActionError("Adding to your network now would leave you no main action");
+  }
+}
+
+/** Network moves `player` may make now (moving in is the turn's free action). */
+export function playableNetworkActions(state: GameState, player: PlayerId): NetworkAction[] {
+  const actions = networkActions(state, player);
+  return networkKeepsMain(state, player) ? actions : actions.filter((action) => action.type !== "toNetwork");
+}
+
 function requireMainAction(state: GameState): void {
   requirePhase(state, Phase.Action);
   if (state.turn.mainActionDone) throw new IllegalActionError("You already took your main action this turn");
@@ -243,7 +275,7 @@ export function legalActions(state: GameState, viewer: PlayerId): Action[] {
     const mainDone = state.turn.mainActionDone;
     const mains = mainDone ? [] : mainActions(state, viewer);
     const frees = playableFreeActions(state, viewer);
-    const actions: Action[] = [...mains, ...frees, ...networkActions(state, viewer)];
+    const actions: Action[] = [...mains, ...frees, ...playableNetworkActions(state, viewer)];
     // Before the main action, endAction is the stuck-turn draw: no main action reachable at all.
     if (mainDone || (mains.length === 0 && frees.length === 0)) {
       actions.push({ type: "endAction" as const, player: viewer });

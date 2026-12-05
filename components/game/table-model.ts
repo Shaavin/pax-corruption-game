@@ -59,11 +59,13 @@ export type TablePlayerView = {
 
 /** The victory race from one seat's point of view. */
 export type RaceView = {
-  rows: { kind: VictoryKindId; active: boolean; you: VictoryStanding; opponent: VictoryStanding }[];
+  /** `onlyFor`: only that seat can win it (base-game Cultural Victory: Hospitaller Chapel's owner). */
+  rows: { kind: VictoryKindId; active: boolean; onlyFor?: "you" | "opponent"; you: VictoryStanding; opponent: VictoryStanding }[];
   civil: {
     electionsLeft: number;
     projected: "you" | "opponent" | null;
-    basilica: { who: "you" | "opponent"; thirdOpen: boolean } | null;
+    /** Hospitaller Chapel's owner: wins Civil Victory at the end of the final election. */
+    chapel: "you" | "opponent" | null;
   };
 };
 
@@ -133,13 +135,14 @@ export function tableModel(state: GameState, viewer: PlayerId): TableModel {
       rows: raw.rows.map((row) => ({
         kind: row.kind,
         active: row.active,
+        ...(row.onlyFor === undefined ? {} : { onlyFor: side(row.onlyFor) }),
         you: row.standing[viewer],
         opponent: row.standing[opponentId],
       })),
       civil: {
         electionsLeft: raw.civil.electionsLeft,
         projected: raw.civil.projected === null ? null : side(raw.civil.projected),
-        basilica: raw.civil.basilica && { ...raw.civil.basilica, who: side(raw.civil.basilica.player) },
+        chapel: raw.civil.chapel === null ? null : side(raw.civil.chapel),
       },
     };
   }

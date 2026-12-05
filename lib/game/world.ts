@@ -11,7 +11,7 @@ import {
   type ExpansionVictoryId,
   type RegularEventCard,
 } from "../cards/expansion.ts";
-import type { DecreeIdValue, DistrictId } from "../cards/schema.ts";
+import { MonumentId, type DecreeIdValue, type DistrictId } from "../cards/schema.ts";
 import { VictoryKind, type CardInstance, type GameState, type PlayerId, type VictoryKindId } from "./types.ts";
 
 export type ActiveEvent = { card: CardInstance; def: RegularEventCard; owner: PlayerId | null };
@@ -130,13 +130,36 @@ const TOGGLED: readonly VictoryKindId[] = [
 /**
  * Base game: the five base victories are always active. Expansion: Civil and
  * Political stay active; the other five start inactive until a legacy event flips them.
+ * Roman Basilica (expansion, 2026-12-04): once built, Political Victory is off for good.
  */
 export function victoryActive(state: GameState, kind: VictoryKindId): boolean {
   if (!state.expansion) {
     return kind !== VictoryKind.Cultural && kind !== VictoryKind.Diplomatic;
   }
+  if (kind === VictoryKind.Political) return !politicalDisabled(state);
   if (!TOGGLED.includes(kind)) return true;
   return state.expansion.activeVictories.includes(kind as ExpansionVictoryId);
+}
+
+/**
+ * Whether `player` may win `kind`: `victoryActive`, plus Hospitaller Chapel (base game,
+ * 2026-12-04), which opens Cultural Victory to its owner alone.
+ */
+export function victoryOpenFor(state: GameState, kind: VictoryKindId, player: PlayerId): boolean {
+  if (victoryActive(state, kind)) return true;
+  return kind === VictoryKind.Cultural && !state.expansion && ownsCard(state, player, MonumentId.HospitallerChapel);
+}
+
+/** Roman Basilica: "When built, disable Political Victory (can't be enabled by a Legacy Event)". */
+export function politicalDisabled(state: GameState): boolean {
+  return (
+    state.expansion !== null &&
+    (ownsCard(state, 0, MonumentId.RomanBasilica) || ownsCard(state, 1, MonumentId.RomanBasilica))
+  );
+}
+
+function ownsCard(state: GameState, player: PlayerId, cardId: string): boolean {
+  return state.players[player].monuments.some((card) => card.cardId === cardId);
 }
 
 /** Powers where `player`'s relation is strictly higher than the opponent's. */

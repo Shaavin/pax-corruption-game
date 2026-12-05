@@ -3,9 +3,14 @@
  * your hand that does not count toward the hand limit. Disabled by default; an
  * ability enables it for one district, and only cards of that district can sit
  * there. A network is exclusive to its ability's owner unless the card says
- * "both players". During your own turn you may move cards in and out freely.
- * When a network is disabled, its cards bounce back to the hand, even past the
- * hand limit (no discard; you just can't take or draw until under it).
+ * "both players". When a network is disabled, its cards bounce back to the hand,
+ * even past the hand limit (no discard; you just can't take or draw until under it).
+ *
+ * Moving cards in (Joe, 2026-12-04): "Playing cards into Network is now considered a
+ * free action", and a turn has one free action. Ruled with Ian: any number of cards
+ * go in under that one free action, during the action step only; the first card
+ * starts it and more may follow until the player does anything else. Taking cards
+ * back out to the hand stays free during your own turn (action, politics, income).
  *
  * Enabled by: Consultative Office (Smarbbit policy, both players), Planet Next
  * (its owner, Horsard), and the East events (their buyer, or both players for a
@@ -17,6 +22,9 @@ import { ownsMonument, policyActive } from "./abilities.ts";
 import { IllegalActionError } from "./errors.ts";
 import { Phase, type CardInstance, type GameEvent, type GameState, type NetworkAction, type PlayerId } from "./types.ts";
 import { eastNetworkDistricts } from "./world.ts";
+
+/** `turn.freeActionsUsed` entry for moving cards into the network (a free action since 2026-12-04). */
+export const NETWORK_FREE_ACTION = "network";
 
 function districtOf(cardId: string): DistrictId | null {
   const def = getCard(cardId);
@@ -42,8 +50,8 @@ export function networkCards(state: GameState, player: PlayerId, district: Distr
   return state.players[player].network.filter((card) => districtOf(card.cardId) === district);
 }
 
-/** "At any time during their turn": own action, politics, or income step, with no choice pending. */
-function canMoveNow(state: GameState, player: PlayerId): boolean {
+/** Taking cards out: "at any time during their turn": own action, politics, or income step, with no choice pending. */
+function canMoveOut(state: GameState, player: PlayerId): boolean {
   return (
     state.activePlayer === player &&
     state.pending.length === 0 &&
@@ -52,24 +60,47 @@ function canMoveNow(state: GameState, player: PlayerId): boolean {
   );
 }
 
+/**
+ * Putting cards in: the turn's free action, in the action step. Open while no free action has
+ * been taken, or while this one is under way. (The engine also requires a main action to stay
+ * reachable before the main action, as for any free action.)
+ */
+export function networkInBlock(state: GameState, player: PlayerId): string | null {
+  if (state.activePlayer !== player || state.pending.length > 0 || state.victory !== null) {
+    return "You can add cards to your network only during your own turn";
+  }
+  if (state.phase !== Phase.Action) return "Adding cards to your network is a free action: action step only";
+  if (!state.turn.addingToNetwork && state.turn.freeActionsUsed.length > 0) {
+    return "You've already taken this turn's free action";
+  }
+  return null;
+}
+
 /** One action per card: hand → network (enabled districts), network → hand. */
 export function networkActions(state: GameState, player: PlayerId): NetworkAction[] {
-  if (!canMoveNow(state, player)) return [];
   const seat = state.players[player];
   const districts = new Set(networkDistricts(state, player));
-  const into = seat.hand
-    .filter((card) => {
-      const district = districtOf(card.cardId);
-      return district !== null && districts.has(district);
-    })
-    .map((card) => ({ type: "toNetwork" as const, player, instanceIds: [card.instanceId] }));
-  const out = seat.network.map((card) => ({ type: "fromNetwork" as const, player, instanceIds: [card.instanceId] }));
+  const into =
+    networkInBlock(state, player) === null
+      ? seat.hand
+          .filter((card) => {
+            const district = districtOf(card.cardId);
+            return district !== null && districts.has(district);
+          })
+          .map((card) => ({ type: "toNetwork" as const, player, instanceIds: [card.instanceId] }))
+      : [];
+  const out = canMoveOut(state, player)
+    ? seat.network.map((card) => ({ type: "fromNetwork" as const, player, instanceIds: [card.instanceId] }))
+    : [];
   return [...into, ...out];
 }
 
 export function applyNetworkMove(state: GameState, action: NetworkAction, events: GameEvent[]): void {
-  if (!canMoveNow(state, action.player)) {
-    throw new IllegalActionError("You can move cards in or out of your network only during your own turn");
+  if (action.type === "toNetwork") {
+    const block = networkInBlock(state, action.player);
+    if (block) throw new IllegalActionError(block);
+  } else if (!canMoveOut(state, action.player)) {
+    throw new IllegalActionError("You can take cards out of your network only during your own turn");
   }
   const seat = state.players[action.player];
   const ids = new Set(action.instanceIds);
@@ -86,6 +117,11 @@ export function applyNetworkMove(state: GameState, action: NetworkAction, events
     }
     seat.hand = seat.hand.filter((card) => !ids.has(card.instanceId));
     seat.network.push(...cards.map((card) => ({ ...card, faceUp: true })));
+    // The first card in uses the turn's free action; more may follow while it's under way.
+    if (!state.turn.addingToNetwork) {
+      state.turn.freeActionsUsed.push(NETWORK_FREE_ACTION);
+      state.turn.addingToNetwork = true;
+    }
     events.push({ type: "networkMoved", player: action.player, direction: "in", cardIds: cards.map((card) => card.cardId) });
   } else {
     const cards = seat.network.filter((card) => ids.has(card.instanceId));

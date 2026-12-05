@@ -11,12 +11,34 @@ import {
   Symbol,
   TriggerWhen,
   type DecreeCard,
+  type Edition,
   type MonumentCard,
   type PartyCard,
   type PolicyCard,
 } from "./schema.ts";
 
+/**
+ * Every party. Order 1 has two versions (Joe, 2026-12-04): the Renaissance Party in a base game
+ * and the Trinity Party with Legacy & Diplomacy, so each kind of game deals from eight
+ * (`partiesFor`), in this order.
+ */
 export const PARTIES: PartyCard[] = [
+  {
+    id: PartyId.Renaissance,
+    kind: CardKind.Party,
+    name: "Renaissance Party",
+    order: 1,
+    symbol: Symbol.Crown,
+    startingCards: [
+      { name: "Architecture Inc.", district: District.Shavvinne },
+      { name: "Divine Inquisitors", district: District.Shavvinne },
+      { name: "Roman Church", district: District.Shavvinne },
+      { name: "Fundamentalists", district: District.Smarbbit },
+    ],
+    guaranteedMonumentId: MonumentId.HospitallerChapel,
+    edition: "base",
+    art: "/cards/parties/party-renaissance.png",
+  },
   {
     id: PartyId.Trinity,
     kind: CardKind.Party,
@@ -30,7 +52,8 @@ export const PARTIES: PartyCard[] = [
       { name: "Fundamentalists", district: District.Smarbbit },
     ],
     guaranteedMonumentId: MonumentId.RomanBasilica,
-    art: "/cards/parties/party-1.png",
+    edition: "expansion",
+    art: "/cards/parties/party-1-v2.png",
   },
   {
     id: PartyId.Conservative,
@@ -139,6 +162,24 @@ export const PARTIES: PartyCard[] = [
   },
 ];
 
+/** The eight parties dealt in a base game, or with Legacy & Diplomacy (same order and length). */
+export function partiesFor(expansion: boolean): PartyCard[] {
+  return PARTIES.filter((party) => editionMatches(party.edition, expansion));
+}
+
+/** The eight monuments of a base game, or of Legacy & Diplomacy (same order and length). */
+export function monumentsFor(expansion: boolean): MonumentCard[] {
+  return MONUMENTS.filter((monument) => editionMatches(monument.edition, expansion));
+}
+
+function editionMatches(edition: Edition | undefined, expansion: boolean): boolean {
+  return edition === undefined || edition === (expansion ? "expansion" : "base");
+}
+
+/**
+ * Every monument. Hospitaller Chapel (base game) and Roman Basilica (Legacy & Diplomacy) share a
+ * place (Joe, 2026-12-04), so each kind of game builds from eight (`monumentsFor`), in this order.
+ */
 export const MONUMENTS: MonumentCard[] = [
   {
     id: MonumentId.IntelNetwork,
@@ -190,14 +231,26 @@ export const MONUMENTS: MonumentCard[] = [
     art: "/cards/monuments/space-agency-v2.png",
   },
   {
+    id: MonumentId.HospitallerChapel,
+    kind: CardKind.Monument,
+    name: "Hospitaller Chapel",
+    district: District.Shavvinne,
+    symbols: [Symbol.Crown],
+    text: "You always win Civil Victory. If you have 2+ monuments more than opponent, you may declare Cultural Victory.",
+    effects: [{ type: EffectType.Static, id: EffectId.AlwaysCivilCulturalLead }],
+    edition: "base",
+    art: "/cards/monuments/hospitaller-chapel.png",
+  },
+  {
     id: MonumentId.RomanBasilica,
     kind: CardKind.Monument,
     name: "Roman Basilica",
     district: District.Shavvinne,
     symbols: [Symbol.Crown],
-    text: "You immediately win Civil Victory when 1) you win the 3rd election or 2) the final election is over.",
-    effects: [{ type: EffectType.Static, id: EffectId.CivilVictoryAfterThreeWins }],
-    art: "/cards/monuments/roman-basilica-v2.png",
+    text: "When built, disable Political Victory (can't be enabled by a Legacy Event) and flip all Legacy Victories to inactive.",
+    effects: [{ type: EffectType.Triggered, id: EffectId.DisablePoliticalResetLegacy, when: TriggerWhen.Construct }],
+    edition: "expansion",
+    art: "/cards/monuments/roman-basilica-v3.png",
   },
   {
     id: MonumentId.CivilService,
@@ -256,7 +309,7 @@ export const POLICIES: PolicyCard[] = [
         when: TriggerWhen.PlayInDistrict,
       },
     ],
-    art: "/cards/policies/dragonara-a-v2.png",
+    art: "/cards/policies/dragonara-a-v3.png",
   },
   {
     id: PolicyId.DragonaraB,
@@ -267,7 +320,7 @@ export const POLICIES: PolicyCard[] = [
     symbol: Symbol.Chart,
     text: "Each discard in Dragonara now provides 2 influence each.",
     effects: [{ type: EffectType.Static, id: EffectId.PopulistForum }],
-    art: "/cards/policies/dragonara-b-v2.png",
+    art: "/cards/policies/dragonara-b-v3.png",
   },
   {
     id: PolicyId.HorsardA,

@@ -23,8 +23,6 @@ import { marketNonEvents } from "./world.ts";
 import { emptyTurn, otherPlayer } from "./zones.ts";
 
 export const GENERAL_ELECTION_COUNT = 4;
-/** Roman Basilica: winning the election in which this General Election card came up wins Civil. */
-export const ROMAN_BASILICA_ELECTION = 3;
 
 export function createEmptyElection(): ElectionRuntime {
   return {
@@ -264,21 +262,10 @@ export function resolveElection(state: GameState, nextPlayer: PlayerId, events: 
   state.election.needsOpening = false;
   state.election.generalElections = 0;
 
-  // Roman Basilica (card updated 2026-11-18): "You immediately win Civil Victory when
-  // 1) you win the 3rd election or 2) the final election is over." The 3rd election is
-  // the one in which the game's 3rd General Election card came up (Joe via Ian).
-  const basilicaOwner = PLAYERS.find((player) => ownsMonument(state, player, MonumentId.RomanBasilica));
-  if (basilicaOwner !== undefined) {
-    const before = state.electionsOut.length - generalElections;
-    const third = before < ROMAN_BASILICA_ELECTION && state.electionsOut.length >= ROMAN_BASILICA_ELECTION;
-    if ((third && winner === basilicaOwner) || isFinalElection(state)) {
-      endGame(state, { kind: VictoryKind.Civil, player: basilicaOwner }, events);
-      return;
-    }
-  }
-
+  // Hospitaller Chapel (base game, Joe 2026-12-04): "You always win Civil Victory." Ruled with
+  // Ian: when the final election is over, its owner wins Civil Victory whoever won it.
   if (isFinalElection(state)) {
-    endGame(state, { kind: VictoryKind.Civil, player: winner }, events);
+    endGame(state, { kind: VictoryKind.Civil, player: civilVictor(state) ?? winner }, events);
     return;
   }
 
@@ -328,4 +315,9 @@ function finishElection(state: GameState, nextPlayer: PlayerId, events: GameEven
   if (state.expansion) resetMarketAfterElection(state, events);
   replenishMarket(state, events, { afterElection: true });
   startTurn(state, nextPlayer, events);
+}
+
+/** Hospitaller Chapel's owner, who wins Civil Victory at the end of the final election (base game). */
+export function civilVictor(state: GameState): PlayerId | null {
+  return PLAYERS.find((player) => ownsMonument(state, player, MonumentId.HospitallerChapel)) ?? null;
 }

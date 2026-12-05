@@ -60,7 +60,7 @@ export const TERMS: Term[] = [
   {
     term: "Main action / free action",
     meaning:
-      "Each turn you take exactly one main action (play a card, recruit, or build a monument). Free actions come from your alliances and monuments, each once per turn.",
+      "Each turn you take exactly one main action (play a card, recruit, or build a monument). You may also take one free action in your action step: an alliance's, a monument's, or an East event's, or moving cards into your network.",
   },
   {
     term: "Revealed card (eye)",

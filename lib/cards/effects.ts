@@ -21,7 +21,10 @@ export const EffectId = {
   PlusTwoHandLimitDrawAtFour: "plus-two-hand-limit-draw-at-four",
   PlanetNextBank: "planet-next-bank",
   SpaceAgencyRerouteDiscards: "space-agency-reroute-discards",
-  CivilVictoryAfterThreeWins: "civil-victory-after-three-wins",
+  /** Hospitaller Chapel (base game, 2026-12-04): always win Civil; Cultural with 2+ more monuments. */
+  AlwaysCivilCulturalLead: "always-civil-cultural-lead",
+  /** Roman Basilica (Legacy & Diplomacy, 2026-12-04): when built, Political off, legacy victories inactive. */
+  DisablePoliticalResetLegacy: "disable-political-reset-legacy",
   OpponentNeedsMoreCivilToWin: "opponent-needs-more-civil-to-win",
   AllianceLimitTwoDrawOnAlliance: "alliance-limit-two-draw-on-alliance",
   SymbolPerActiveDecree: "symbol-per-active-decree",

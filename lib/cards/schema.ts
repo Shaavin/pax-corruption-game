@@ -53,6 +53,8 @@ export const TriggerWhen = {
   PlayInDistrict: "play-in-district",
   AfterElection: "after-election",
   EndOfIncome: "end-of-income",
+  /** When the monument is built (Roman Basilica). */
+  Construct: "construct",
 } as const;
 export type TriggerWhenId = (typeof TriggerWhen)[keyof typeof TriggerWhen];
 
@@ -71,6 +73,9 @@ export const DecreeId = {
 export type DecreeIdValue = (typeof DecreeId)[keyof typeof DecreeId];
 
 export const PartyId = {
+  /** Order 1 in a base game (Joe, 2026-12-04): Trinity's starting cards, Hospitaller Chapel. */
+  Renaissance: "party-1-renaissance",
+  /** Order 1 with Legacy & Diplomacy (Joe, 2026-12-04): Roman Basilica. */
   Trinity: "party-1",
   Conservative: "party-2",
   Progressive: "party-3",
@@ -87,6 +92,9 @@ export const MonumentId = {
   DragonGate: "dragon-gate",
   PlanetNext: "planet-next",
   SpaceAgency: "space-agency",
+  /** Base game only (Joe, 2026-12-04): Roman Basilica's place in the base monument deck. */
+  HospitallerChapel: "hospitaller-chapel",
+  /** Legacy & Diplomacy only since 2026-12-04. */
   RomanBasilica: "roman-basilica",
   CivilService: "civil-service",
   ModelSociety: "model-society",
@@ -163,7 +171,12 @@ export type PartyCard = CardBase & {
   symbol: SymbolId;
   startingCards: { name: string; district: DistrictId }[];
   guaranteedMonumentId: MonumentIdValue;
+  /** Only in this kind of game (Joe, 2026-12-04: the order-1 party differs); absent: both. */
+  edition?: Edition;
 };
+
+/** Which games a party or monument appears in: base games only, or Legacy & Diplomacy only. */
+export type Edition = "base" | "expansion";
 
 export type MonumentCard = CardBase & {
   id: MonumentIdValue;
@@ -172,6 +185,8 @@ export type MonumentCard = CardBase & {
   symbols: SymbolId[];
   text: string;
   effects: Effect[];
+  /** Only in this kind of game (Hospitaller Chapel / Roman Basilica); absent: both. */
+  edition?: Edition;
 };
 
 export type PolicyCard = CardBase & {

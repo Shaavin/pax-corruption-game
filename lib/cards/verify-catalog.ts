@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { CATALOG, MAIN_DECK, partyStartingMatches } from "./catalog.ts";
 import { EFFECT_IDS } from "./effects.ts";
 import { CardKind, DISTRICTS } from "./schema.ts";
-import { DECREES, MONUMENTS, PARTIES, POLICIES } from "./setup-cards.ts";
+import { DECREES, MONUMENTS, monumentsFor, PARTIES, partiesFor, POLICIES } from "./setup-cards.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const errors: string[] = [];
@@ -34,8 +34,22 @@ if (kindCount(CardKind.Election) !== 4) {
   fail(`Expected 4 election, got ${kindCount(CardKind.Election)}`);
 }
 if (MAIN_DECK.length !== 108) fail(`Expected 108 main-deck cards, got ${MAIN_DECK.length}`);
-if (PARTIES.length !== 8) fail(`Expected 8 parties, got ${PARTIES.length}`);
-if (MONUMENTS.length !== 8) fail(`Expected 8 monuments, got ${MONUMENTS.length}`);
+// Order 1 has a base-game and an expansion version (Joe, 2026-12-04): 9 cards, 8 per game.
+if (PARTIES.length !== 9) fail(`Expected 9 parties, got ${PARTIES.length}`);
+if (MONUMENTS.length !== 9) fail(`Expected 9 monuments, got ${MONUMENTS.length}`);
+for (const expansion of [false, true]) {
+  const game = expansion ? "Legacy & Diplomacy" : "base";
+  const parties = partiesFor(expansion);
+  const monuments = monumentsFor(expansion);
+  if (parties.length !== 8) fail(`Expected 8 ${game} parties, got ${parties.length}`);
+  if (monuments.length !== 8) fail(`Expected 8 ${game} monuments, got ${monuments.length}`);
+  if (new Set(parties.map((party) => party.order)).size !== 8) fail(`${game} parties repeat an order number`);
+  for (const party of parties) {
+    if (!monuments.some((monument) => monument.id === party.guaranteedMonumentId)) {
+      fail(`${party.name}'s guaranteed monument isn't in a ${game} game`);
+    }
+  }
+}
 if (POLICIES.length !== 8) fail(`Expected 8 policies, got ${POLICIES.length}`);
 if (DECREES.length !== 4) fail(`Expected 4 decree objectives, got ${DECREES.length}`);
 

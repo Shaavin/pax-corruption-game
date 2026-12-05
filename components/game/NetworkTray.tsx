@@ -54,7 +54,7 @@ export function NetworkTray({
       */}
       <span
         className="relative w-3.5 shrink-0 overflow-hidden rounded-md bg-[var(--you)]/12"
-        title={`Your network (${enabledText}): revealed cards outside your hand limit, usable as if in hand. Move cards in or out during your turn.`}
+        title={`Your network (${enabledText}): revealed cards outside your hand limit, usable as if in hand. Moving cards in is your free action (action step); take them out any time in your turn.`}
       >
         <span className="absolute inset-0 flex rotate-180 items-center justify-center gap-0.5 text-[0.45rem] leading-none font-bold tracking-[0.06em] whitespace-nowrap text-[var(--you)] uppercase [writing-mode:vertical-rl]">
           {/* The same mark as the district plates; upright despite the spine's rotation. */}

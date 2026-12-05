@@ -38,7 +38,7 @@ import {
   playableFreeActions,
   freeActionSources,
   handLikeCards,
-  networkActions,
+  playableNetworkActions,
   type FreeActionAction,
   convincedSenators,
   convincedVotes,
@@ -561,7 +561,7 @@ export function HotseatSession(props: HotseatSessionProps) {
     : [];
   const seatArmed = inPolitics && !spendKind && selectedCard !== undefined && !state.market.includes(selectedCard);
   const networkFor = selectedCard
-    ? networkActions(state, viewer).filter((action) => action.instanceIds[0] === selectedCard.instanceId)
+    ? playableNetworkActions(state, viewer).filter((action) => action.instanceIds[0] === selectedCard.instanceId)
     : [];
   const toNetwork = spendKind ? undefined : networkFor.find((action) => action.type === "toNetwork");
   const backToHand = networkFor.filter((action) => action.type === "fromNetwork");
@@ -990,7 +990,10 @@ export function HotseatSession(props: HotseatSessionProps) {
           onSelectHand: selectCard,
           targetDistrict: playDistrict,
           targetLabel,
-          networkTarget: toNetwork ? { label: "Add to network", onSelect: () => dispatch(toNetwork) } : null,
+          // The first card in is the turn's free action; more may follow while it's under way.
+          networkTarget: toNetwork
+            ? { label: state.turn.addingToNetwork ? "Add to network" : "Add to network (your free action)", onSelect: () => dispatch(toNetwork) }
+            : null,
           onSelectDistrict: (district: DistrictId) => {
             if (!inAction || !selectedCard || playDistrict !== district) return;
             const kind = getCard(selectedCard.cardId).kind;
@@ -1226,7 +1229,13 @@ function victoryBanner(state: GameState, viewer: PlayerId, declarable: Victory[]
   const race = victoryRace(state);
   const oneAway = (player: PlayerId) =>
     race.rows
-      .filter((row) => row.active && !row.standing[player].met && row.standing[player].target - row.standing[player].value === 1)
+      .filter(
+        (row) =>
+          row.active &&
+          (row.onlyFor === undefined || row.onlyFor === player) &&
+          !row.standing[player].met &&
+          row.standing[player].target - row.standing[player].value === 1,
+      )
       .map((row) => `${row.kind[0]!.toUpperCase()}${row.kind.slice(1)}`);
   const threats = oneAway(otherPlayer(viewer));
   if (threats.length > 0) {
@@ -1402,7 +1411,7 @@ function turnPrompt(
       : "Century Inc. · pick an alliance from your hand";
   }
   if (state.phase === Phase.Action && state.turn.mainActionDone) {
-    return "Action · free actions remain, or end the action step";
+    return "Action · your free action remains, or end the action step";
   }
   if (opts.spendKind === "recruit") {
     return opts.spendReady

@@ -212,7 +212,12 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
 
   const recruits = ["Time Travelers", "Runes Tavern", "Dune Clans"].map((name) => take(next, name, District.Dragonara));
   next.players[me].hand = [...recruits, keep];
-  next = run(next, { type: "freeAction", player: me, source: rebel.instanceId, ability: "rebelInc", instanceIds: recruits.map((c) => c.instanceId) }, rng).state;
+  const recruit: Action = { type: "freeAction", player: me, source: rebel.instanceId, ability: "rebelInc", instanceIds: recruits.map((c) => c.instanceId) };
+  // One free action per action step (Joe, 2026-12-04): Architecture Inc. was this turn's.
+  assert(freeOf(next, me, "rebelInc").length === 0, "One free action per turn: Rebel Inc. waits for the next turn");
+  expectIllegal(() => run(next, recruit, rng), "A second free action in the same turn");
+  next.turn.freeActionsUsed = []; // a later turn
+  next = run(next, recruit, rng).state;
   assert(next.players[me].partisans === 1, "Rebel Inc. recruits as a free action (not behind: the usual 1)");
 }
 
@@ -367,6 +372,65 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
   assert(legacy.players[me].network.some((card) => card.instanceId === horsard.instanceId), "Legacy setAside replays into the network");
 }
 
+// --- One free action per turn; adding cards to the network is one (Joe via Ian, 2026-12-04) ---
+{
+  const { state, rng, me } = fresh(540);
+  state.players[me].monuments.push(monument(MonumentId.PlanetNext));
+  const kybernetik = place(state, me, "Kybernetik Inc.", District.Dragonara);
+  const veterans = take(state, "Veterans", District.Horsard);
+  const regulators = take(state, "Regulators", District.Horsard);
+  const tinkers = take(state, "Tinkers", District.Dragonara);
+  state.players[me].hand = [veterans, regulators, tinkers];
+  const into = (card: CardInstance): Action => ({ type: "toNetwork", player: me, instanceIds: [card.instanceId] });
+
+  assert(legalActions(state, me).some((action) => action.type === "toNetwork"), "Adding to the network is offered in the action step");
+  let next = run(state, into(veterans), rng).state;
+  assert(next.turn.freeActionsUsed.join() === "network" && next.turn.addingToNetwork === true, "The first card in uses the turn's free action");
+  next = run(next, into(regulators), rng).state;
+  assert(next.players[me].network.length === 2, "…and any number of cards may follow under it");
+  assert(next.turn.freeActionsUsed.length === 1, "…still one free action");
+
+  next = run(next, { type: "playCivil", player: me, instanceId: tinkers.instanceId }, rng).state;
+  assert(next.turn.addingToNetwork === false, "Another action ends the network free action");
+  next = run(next, { type: "fromNetwork", player: me, instanceIds: [regulators.instanceId] }, rng).state;
+  assert(next.players[me].hand.some((card) => card.instanceId === regulators.instanceId), "Taking a card out stays free");
+  expectIllegal(() => run(next, into(regulators), rng), "Once it has ended, no more cards go in this turn");
+  assert(
+    freeOf(next, me, "kybernetik").some((action) => action.source === kybernetik.instanceId),
+    "Kybernetik Inc. isn't a free action: still offered after the free action",
+  );
+
+  next = run(next, { type: "endAction", player: me }, rng).state;
+  assert(next.phase === "politics", "Politics");
+  const moves = legalActions(next, me).filter((action) => action.type === "toNetwork" || action.type === "fromNetwork");
+  assert(moves.length > 0 && moves.every((action) => action.type === "fromNetwork"), "In Politics, cards may come out of the network but not go in");
+  expectIllegal(() => run(next, into(regulators), rng), "No adding to the network in Politics");
+}
+{
+  // Another free action first: no network this turn.
+  const { state, rng, me } = fresh(541);
+  state.players[me].monuments.push(monument(MonumentId.PlanetNext), monument(MonumentId.IntelNetwork));
+  const veterans = take(state, "Veterans", District.Horsard);
+  state.players[me].hand = [veterans, take(state, "Tinkers", District.Dragonara)];
+  let next = run(state, { type: "freeAction", player: me, source: MonumentId.IntelNetwork, ability: "intelNetwork" }, rng).state;
+  const pending = next.pending[0];
+  assert(pending?.kind === "intelNetwork", "Intel Network asks for a pick");
+  next = run(next, { type: "chooseIntel", player: me, instanceId: pending.kind === "intelNetwork" ? pending.instanceIds[0]! : "" }, rng).state;
+  assert(!legalActions(next, me).some((action) => action.type === "toNetwork"), "The free action is used: no adding to the network");
+  expectIllegal(() => run(next, { type: "toNetwork", player: me, instanceIds: [veterans.instanceId] }, rng), "A second free action");
+}
+{
+  // A stuck turn takes no free actions, the network included.
+  const { state, rng, me } = fresh(542);
+  state.players[me].monuments.push(monument(MonumentId.PlanetNext));
+  state.policy[District.Horsard] = PolicyId.HorsardB; // Market Regulation: no Horsard civil of 8+
+  const banks = take(state, "Bracket Banks", District.Horsard);
+  state.players[me].hand = [banks];
+  const legal = legalActions(state, me);
+  assert(legal.some((action) => action.type === "endAction") && !legal.some((action) => action.type === "toNetwork"), "Stuck: the draw, and no network");
+  expectIllegal(() => run(state, { type: "toNetwork", player: me, instanceIds: [banks.instanceId] }, rng), "Stuck turn: no adding to the network");
+}
+
 {
   const { state, rng, me } = fresh(512);
   place(state, me, "State Enterprise", District.Dragonara);
@@ -451,4 +515,4 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
   assert(next.players[me].hand.length === handLimit(state, me) + 1, "Stuck draw goes past the hand limit");
 }
 
-report("Free actions and choices ok: Currency Ballots, Urban Aristocrats (any played cards), Kybernetik (after the main action), Foreign Inc., Century Inc., Architecture Inc. (Shavvinne wild), Rebel Inc. (+2 when behind), Capitol Inc. (any district's policy), Intel Network, People's Press, Space Academy, network (Planet Next, Consultative Office), State Enterprise, Diet of Saints, main-action ruling (no dead ends, stuck draw).");
+report("Free actions and choices ok: Currency Ballots, Urban Aristocrats (any played cards), Kybernetik (after the main action), Foreign Inc., Century Inc., Architecture Inc. (Shavvinne wild), Rebel Inc. (+2 when behind), Capitol Inc. (any district's policy), Intel Network, People's Press, Space Academy, network (Planet Next, Consultative Office; adding to it is the turn's one free action), one free action per turn, State Enterprise, Diet of Saints, main-action ruling (no dead ends, stuck draw).");

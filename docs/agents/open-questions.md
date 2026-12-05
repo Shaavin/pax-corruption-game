@@ -10,6 +10,19 @@ Do not invent answers. If a task depends on one of these, stop and ask, then mov
 
 ## Resolved
 
+### 2026-12-04 (Joe, via Ian): one free action, order 1 by game
+
+| Topic | Decision |
+| --- | --- |
+| Free actions | Joe: "players are limited to only 1 free action during each action step." One per turn in total, whatever its source (alliance, monument, East event, network). |
+| Network: moving cards in | Joe: "Playing cards into Network is now considered a free action." Ruled with Ian: **any number of cards** go in under that one free action; the first card starts it and more may follow until the player does anything else. **Action step only.** Before the main action, only while a main action stays playable (no stranding, no stuck turn). |
+| Network: taking cards out | Unchanged: free, any time in your own turn (action, politics, income). Ian, 2026-12-04. |
+| Network disabled | Joe: cards "automatically bounced back into player's hand": as already implemented (2026-11-18). |
+| Kybernetik Inc. | Not a free action ("Right after main action" since 2026-11-26, no longer "As a free action"): usable whether or not the turn's free action was taken. Inferred from the printed text; confirm with Joe if it matters. |
+| Order 1 by game | Joe: base game uses the **Renaissance Party** with **Hospitaller Chapel**; Legacy & Diplomacy uses the **Trinity Party** with **Roman Basilica** (new text). Each replaces the old pair in its game. |
+| Hospitaller Chapel | "You always win Civil Victory. If you have 2+ monuments more than opponent, you may declare Cultural Victory." Ruled with Ian: when the final election is over, its owner wins Civil Victory whoever won it (the old Basilica's 3rd-election win is gone). Cultural is declared in the Politics step, by its owner only; the Chapel counts as a monument. |
+| Roman Basilica (expansion) | "When built, disable Political Victory (can't be enabled by a Legacy Event) and flip all Legacy Victories to inactive." Political stays off for the rest of the game, whoever built it. Ruled with Ian: later legacy events **may** activate the flipped victories again. |
+
 ### 2026-11-26 (Joe, via Ian): balance batch and Fund a monument
 
 | Topic | Ruling |
@@ -101,7 +114,7 @@ Card text is in `lib/cards/expansion.ts`; the rulebook summary is in [game-rules
 | Planet Next | "You enable network in Horsard. Each card in your Horsard network provides +1 influence in Horsard." The +1 counts any card in the owner's Horsard network, whichever ability enabled it. |
 | East events (Magic Realms, Private Islands, Rocky Bunkers, Unaccounted Pop.) | "Enable network in <district>." Exclusive to the buyer. |
 | Space Academy (was Space Agency) | "You may discard up to 1 of the cards to another support pile each time you discard." One card per discard in total, to another of your own piles. Innovative Party now names it. The card id stays `space-agency`. |
-| Roman Basilica | "You immediately win Civil Victory when 1) you win the 3rd election or 2) the final election is over." The 3rd election is the one featuring the game's **3rd General Election card**, not the 3rd election phase. At the final election the owner wins Civil **whoever won it**. Automatic; nothing to declare. |
+| Roman Basilica (**superseded 2026-12-04**: now Legacy & Diplomacy only, new text) | "You immediately win Civil Victory when 1) you win the 3rd election or 2) the final election is over." The 3rd election is the one featuring the game's **3rd General Election card**, not the 3rd election phase. At the final election the owner wins Civil **whoever won it**. Automatic; nothing to declare. |
 | Divine Inquisitors | "You win Shavvinne during elections if opponent also has an alliance card in Shavvinne." Followed as printed (it reverses the old "only alliance card in the district" condition). |
 | Cultural victory | Wording only: "Have 2+ more monuments than opponent does." |
 | Alliance limit lowered | When a player's alliance limit drops below the alliances they already have in a district (Martial Law passed), the extras are **discarded down to the limit** at once, to their owner's support pile. If some may stay (Model Society: 2 → 1), the **owner** picks which go, even on the opponent's turn. Monuments are never lost, so losing Model Society can't lower a limit. From report seed 374294586. The owner is the one discarding, so their Space Academy may route one of these discards (inferred, not ruled). |

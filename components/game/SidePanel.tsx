@@ -158,7 +158,7 @@ function ElectionStatus({
   electionsOut: number;
   ongoing: number;
   marketLeft: number;
-  /** Civil Victory outlook: who would win if scored now, and Roman Basilica progress. */
+  /** Civil Victory outlook: who would win if scored now, and Hospitaller Chapel's owner. */
   civil: RaceView["civil"] | null;
 }) {
   const resolved = electionsOut - ongoing;
@@ -287,7 +287,7 @@ function SenateSection({
   );
 }
 
-/** Civil Victory, on the elections band: who'd win now, and Roman Basilica's early win. */
+/** Civil Victory, on the elections band: who'd win now, and Hospitaller Chapel's sure win. */
 function CivilOutlook({ civil }: { civil: RaceView["civil"] }) {
   const color = civil.projected === "you" ? "var(--you)" : civil.projected === "opponent" ? "var(--opp)" : undefined;
   const leader = civil.projected === "you" ? "you" : civil.projected === "opponent" ? "your opponent" : null;
@@ -295,22 +295,19 @@ function CivilOutlook({ civil }: { civil: RaceView["civil"] }) {
     <div
       className="text-stone-400"
       title={`${leader ? `If the election were scored right now, ${leader} would win it. ` : ""}${
-        civil.basilica
-          ? `Roman Basilica: its owner (${civil.basilica.who === "you" ? "you" : "your opponent"}) wins Civil Victory ${
-              civil.basilica.thirdOpen ? "by winning the 3rd election, or " : ""
-            }when the final election is over, whoever wins it.`
-          : "Civil Victory goes to whoever wins the final election."
+        civil.chapel
+          ? `Hospitaller Chapel: its owner (${civil.chapel === "you" ? "you" : "your opponent"}) wins Civil Victory when the final election is over, whoever wins it.`
+          :"Civil Victory goes to whoever wins the final election."
       }`}
     >
       Civil: {civil.electionsLeft} left ·{" "}
       <span className="font-semibold" style={{ color }}>
         {civil.projected === "you" ? "You lead" : civil.projected === "opponent" ? "They lead" : "—"}
       </span>
-      {civil.basilica ? (
+      {civil.chapel ? (
         <>
           {" "}
-          · Basilica {civil.basilica.who === "you" ? "(yours)" : "(theirs)"}
-          {civil.basilica.thirdOpen ? ": wins the 3rd election or at the end" : ": wins at the end"}
+          · Chapel {civil.chapel === "you" ? "(yours)" : "(theirs)"}: wins at the end
         </>
       ) : null}
     </div>

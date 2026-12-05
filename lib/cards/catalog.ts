@@ -1,6 +1,6 @@
 import { MAIN_DECK } from "./deck.ts";
 import { EVENTS } from "./expansion.ts";
-import { DECREES, MONUMENTS, PARTIES, POLICIES } from "./setup-cards.ts";
+import { DECREES, MONUMENTS, monumentsFor, PARTIES, partiesFor, POLICIES } from "./setup-cards.ts";
 import {
   CardKind,
   type CatalogCard,
@@ -110,4 +110,4 @@ export function mainDeckWithoutElections(): MainDeckCard[] {
   return MAIN_DECK.filter((card) => card.kind !== CardKind.Election);
 }
 
-export { MAIN_DECK, PARTIES, MONUMENTS, POLICIES, DECREES };
+export { MAIN_DECK, PARTIES, MONUMENTS, POLICIES, DECREES, partiesFor, monumentsFor };

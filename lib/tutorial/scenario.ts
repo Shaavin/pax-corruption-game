@@ -5,7 +5,7 @@
  * the same), and the General Elections sit deep in the deck unless a scenario places them.
  */
 import { EVENTS, WORLD_POWERS, type ExpansionVictoryId, type WorldPowerId } from "../cards/expansion.ts";
-import { MAIN_DECK, MONUMENTS, PARTIES } from "../cards/catalog.ts";
+import { MAIN_DECK, monumentsFor, partiesFor } from "../cards/catalog.ts";
 import {
   CardKind,
   DISTRICTS,
@@ -136,7 +136,7 @@ export function buildScenario(spec: ScenarioSpec): GameState {
 
   const owned = new Set([...you.monuments, ...opponent.monuments].map((entry) => entry.cardId));
   const available = (spec.monuments ?? []).filter((id) => !owned.has(id));
-  const monumentDeck = MONUMENTS.map((entry) => entry.id).filter((id) => !owned.has(id) && !available.includes(id));
+  const monumentDeck = monumentsFor(Boolean(spec.expansion)).map((entry) => entry.id).filter((id) => !owned.has(id) && !available.includes(id));
 
   const decrees = initialDecrees().map((decree) => ({ ...decree, active: (spec.activeDecrees ?? []).includes(decree.id) }));
   const chosen = new Set([spec.you.party, spec.opponent.party]);
@@ -169,7 +169,7 @@ export function buildScenario(spec: ScenarioSpec): GameState {
     monumentDeck: monumentDeck.map((id) => card(id, false)),
     decrees,
     electionsOut,
-    unusedParties: PARTIES.map((party) => party.id).filter((id) => !chosen.has(id)),
+    unusedParties: partiesFor(Boolean(spec.expansion)).map((party) => party.id).filter((id) => !chosen.has(id)),
     turn: emptyTurn(),
     flags: {},
     pendingDecrees: null,

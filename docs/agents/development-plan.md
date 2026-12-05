@@ -13,7 +13,7 @@ Local hotseat simulator first. The same rules engine should later run a networke
 | Turn, main actions (`main.ts`, `income.ts`, `draw.ts`) | 5 main actions, Recruit precondition, construct → Politics draw, income: Market take → refill to 5 → deck draw. |
 | Politics step (`senate.ts`, `engine.ts`) | Influence Senate / Propose Policy / Declare Victory / pass. |
 | Elections (`election.ts`, `draw.ts`) | GE opens the phase immediately (Market 8, count GEs), turn order unchanged, resolves when the Market is empty after a turn, tie-breaks, winner activates decrees (`decreeChoice` phase), final election → Civil. |
-| Victory (`victory.ts`, `decrees.ts`) | All victories declared in Politics except Civil at the final election. Political via decrees; new Ideological math; Roman Basilica and Smart Doctrine (victory-related) implemented. |
+| Victory (`victory.ts`, `decrees.ts`) | All victories declared in Politics except Civil at the final election. Political via decrees; new Ideological math; Hospitaller Chapel, Roman Basilica (2026-12-04) and Smart Doctrine (victory-related) implemented. |
 | Abilities | All base-game abilities implemented (Phase 6). |
 | UI (`components/game`) | Senate + decree row (`SenateRow`), propose flow (reveal → policy → discard), Seat in the Senate, Declare buttons, `DecreeChoice` overlay. Executive, referendum, and first-player UI removed. |
 | Action log (`action-log.ts`, `HistoryRail`) | Live: the left rail lists every public action, each tile with a corner icon for the kind of move (played, Market, ability, Senate…; the same icons as the action cards, `action-icons.tsx`, since 2026-11-29); deck draws stay hidden. |
@@ -133,7 +133,7 @@ Implement handlers in dependency order:
 | `election.ts` | Diet of Saints (wins Shavvinne; discards Shavvinne civils after the election), Divine Inquisitors, Civil Service veto |
 | `plays.ts` | Shared building blocks for plays, recruiting, building, Senate, proposals; lane-entry triggers (Model Society, Currency Ballots, Urban Aristocrats); Project Habitat |
 | `free-actions.ts` | Kybernetik, Foreign Inc., Century Inc., Architecture Inc., Rebel Inc., Capitol Inc., Intel Network |
-| `network.ts` | The network (2026-11-18): which districts are enabled for whom (Consultative Office, Planet Next, East events), moves in and out, cards back to hand when disabled (`syncNetworks`, after every action and step) |
+| `network.ts` | The network (2026-11-18): which districts are enabled for whom (Consultative Office, Planet Next, East events), moves in (the turn's one free action since 2026-12-04, any number of cards, action step; `turn.addingToNetwork`) and out (free), cards back to hand when disabled (`syncNetworks`, after every action and step) |
 | `choices.ts` | Pending choices: Currency Ballots discard, Urban Aristocrats swap, Intel Network pick, People's Press draw, Space Academy routing (one card) |
 | `main.ts` | "As if in hand" zones: hand, network, and Market Dragonara civils with State Enterprise |
 | `income.ts` | Turn flow with `proceed` / `resumeAfterChoice`: a pending choice pauses the turn and it resumes where it left off; the action step stays open after the main action while a free action is available |
@@ -358,10 +358,10 @@ Must-have cases:
 - Election: Market fills to 8; second General Election in the same phase is counted, not a new phase; resolution after Market empties; tie-breaks; decree activation count
 - Political Victory with 2 satisfied active decrees
 - Ideological: rulebook example (Player 2 wins with scales 4 vs atom 3); private copies counted only from the player with more; no ties allowed
-- Civil Victory at the final election; Roman Basilica owner wins Civil at once by winning the 3rd election (3rd General Election card), or at the final election whoever wins it
+- Civil Victory at the final election; Hospitaller Chapel's owner (base game) wins it at the final election whoever wins it, and may declare Cultural with 2+ more monuments; Roman Basilica (expansion) turns Political off and legacy victories back to inactive when built
 - Turn order unchanged across an election (GE revealed in A's income → B's turn opens the phase)
 - De Jures: lower or tied per district; no civil cards = fail, even when neither player has any (2026-11-17)
-- Network: moves in and out during your turn, cards back to hand when disabled (Joe's Consultative Office report), Planet Next +1 per Horsard network card, exclusivity
+- One free action per turn (2026-12-04); network: moving in is that free action (any number of cards, action step), moving out free during your turn, cards back to hand when disabled (Joe's Consultative Office report), Planet Next +1 per Horsard network card, exclusivity
 - Dragon Gate extra draw at end of income; General Election there does not interrupt
 - United Front sends Smarbbit discards to the non-discarding player
 

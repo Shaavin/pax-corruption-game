@@ -639,7 +639,7 @@ const untold: Lesson = {
       support: { horsard: ["horsard-b-9"], smarbbit: ["smarbbit-b-18"] },
     },
     opponent: {
-      party: PartyId.Trinity,
+      party: PartyId.Renaissance,
       // Grand Justices 8, Fire Breathers 3, Masons Guild 3
       hand: ["dragonara-b-2", "dragonara-b-9", "horsard-b-18"],
       // Bracket Banks 9 in Horsard; Gardeners 5 in Dragonara
@@ -666,7 +666,7 @@ const untold: Lesson = {
       target: "action-cards",
       view: "districts",
       title: "Free actions",
-      body: "Rebel Inc., your Shavvinne alliance, reads: \"As a free action, you may recruit partisans. If you use this ability, get +2 partisans if you have fewer partisans.\" You lead, so it's the usual one. Free actions come on top of your one main action, each card's once per turn. It waits beside your hand.",
+      body: "Rebel Inc., your Shavvinne alliance, reads: \"As a free action, you may recruit partisans. If you use this ability, get +2 partisans if you have fewer partisans.\" You lead, so it's the usual one. On top of your one main action you get one free action a turn, from whichever card you choose. It waits beside your hand.",
     },
     {
       kind: "do",

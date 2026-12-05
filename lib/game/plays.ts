@@ -224,6 +224,14 @@ export function construct(
     cardId: placed.cardId,
     ...(funded.length > 0 ? { funded: funded.length } : {}),
   });
+  // Roman Basilica (Legacy & Diplomacy, Joe 2026-12-04): "When built, disable Political Victory
+  // (can't be enabled by a Legacy Event) and flip all Legacy Victories to inactive." Later legacy
+  // events may activate them again (Ian, 2026-12-04); Political stays off (world.ts).
+  if (placed.cardId === MonumentId.RomanBasilica && state.expansion) {
+    const flipped = state.expansion.activeVictories;
+    state.expansion.activeVictories = [];
+    events.push({ type: "basilicaBuilt", player, flipped });
+  }
   if (state.monumentDeck.length > 0) {
     const next = state.monumentDeck.splice(rng.nextInt(state.monumentDeck.length), 1)[0]!;
     state.availableMonuments.push({ ...next, faceUp: true });

@@ -75,10 +75,10 @@ const STEP_DEFS: StepDef[] = [
     target: "turn",
     desktop: {
       title: "Your turn",
-      body: "Action: one main action, plus any free actions. Politics: seat a Senator, propose a policy, fund a monument, or declare a victory. Income: take a Market card, then draw if under your hand limit.",
+      body: "Action: one main action, plus one free action. Politics: seat a Senator, propose a policy, fund a monument, or declare a victory. Income: take a Market card, then draw if under your hand limit.",
     },
     expansion: {
-      body: "Action: one main action, plus any free actions. Politics: seat a Senator, propose a policy, fund a monument, or declare a victory. Income: take a Market card or buy an event, then draw if under your hand limit.",
+      body: "Action: one main action, plus one free action. Politics: seat a Senator, propose a policy, fund a monument, or declare a victory. Income: take a Market card or buy an event, then draw if under your hand limit.",
     },
   },
   {

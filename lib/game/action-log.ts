@@ -389,6 +389,19 @@ function buildEntries(events: readonly GameEvent[], viewer: PlayerId): ActionLog
           related: [],
         });
         break;
+      case "basilicaBuilt":
+        push({
+          kind: ActionLogKind.Victory,
+          player: event.player,
+          summary: `Roman Basilica disabled Political Victory${
+            event.flipped.length
+              ? ` and flipped ${event.flipped.map((victory) => `${VICTORY_LABEL[victory]} Victory`).join(", ")} back to inactive`
+              : ""
+          }.`,
+          primary: null,
+          related: [],
+        });
+        break;
       case "eventsRemoved":
         push({
           kind: ActionLogKind.Discard,

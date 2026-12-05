@@ -1,7 +1,7 @@
 /** Legacy & Diplomacy: setup, the event Market, buying, every event effect, victories, election rows. */
 import { getCard } from "../cards/catalog.ts";
 import { EVENTS, getEvent, WORLD_POWERS, type EventCard } from "../cards/expansion.ts";
-import { CardKind, DecreeId, District, MonumentId, PolicyId, type DistrictId } from "../cards/schema.ts";
+import { CardKind, DecreeId, District, MonumentId, PartyId, PolicyId, type DistrictId } from "../cards/schema.ts";
 import { simulate } from "./diagnostics.ts";
 import { eventCost, liveEventCost, marketRows, openElectionIfNeeded, removeFromMarket, replenishMarket, resetMarketAfterElection, snapshotMarket } from "./draw.ts";
 import { apply, currentActor, legalActions } from "./engine.ts";
@@ -15,9 +15,9 @@ import { newReplay, replayRecord, stepReplay, toRecord, type Replay } from "./re
 import { convincedSenators, proposalDistricts } from "./senate.ts";
 import { activeDecrees, inactiveDecrees } from "./decrees.ts";
 import { createSeededRng } from "./rng.ts";
-import { Phase, VictoryKind, type CardInstance, type GameEvent, type GameState, type PlayerId } from "./types.ts";
+import { Phase, VictoryKind, type Action, type CardInstance, type GameEvent, type GameState, type PlayerId } from "./types.ts";
 import { declarableVictories, militaryLead, privateSymbols, sharedSymbols } from "./victory.ts";
-import { isEventCard, supportCount, supportZeroedBy } from "./world.ts";
+import { isEventCard, supportCount, supportZeroedBy, victoryActive } from "./world.ts";
 import { assert, expectIllegal, report } from "./test-helpers.ts";
 
 const rng = createSeededRng(99);
@@ -491,7 +491,9 @@ const civilOf = (district: DistrictId, value?: number) => (id: string) => {
   // Joe's report (seed 2247414781): P1 took 3 Market cards in one turn, leaving Arms Dealers and
   // Divine Inquisitors in spots 4–5. The new event slides up against them (spot 3), and the
   // main-deck cards follow into spots 1–2, so the event costs 2, not 4.
-  const reported = replayRecord({
+  // The reported turn used two East free actions; since 2026-12-04 a turn has one, so the second
+  // take (World Factory's) is done by hand to keep the same Market.
+  let replay = replayRecord({
     version: 1,
     seed: 2247414781,
     mode: "tourney",
@@ -502,19 +504,28 @@ const civilOf = (district: DistrictId, value?: number) => (id: string) => {
       { type: "chooseParty", player: 1, partyId: "party-3" },
       { type: "chooseStartingHand", player: 0, instanceIds: ["shavvinne-a-2", "shavvinne-b-1", "smarbbit-b-14"] },
       { type: "freeAction", player: 0, source: "ev-event-east-ublozisky-cartels", ability: "eastTake", instanceId: "smarbbit-b-3" },
-      { type: "freeAction", player: 0, source: "ev-event-east-world-factory", ability: "eastTake", instanceId: "dragonara-b-11" },
-      { type: "playAlliance", player: 0, instanceId: "shavvinne-a-2" },
-      {
-        type: "proposePolicy",
-        player: 0,
-        revealIds: ["shavvinne-b-1", "smarbbit-b-3"],
-        discardId: "smarbbit-b-3",
-        district: District.Smarbbit,
-        policyId: PolicyId.SmarbbitA,
-      },
-      { type: "takeMarket", player: 0, instanceId: "smarbbit-b-7" },
     ],
-  }).state;
+  });
+  expectIllegal(
+    () => apply(replay.state, { type: "freeAction", player: 0, source: "ev-event-east-world-factory", ability: "eastTake", instanceId: "dragonara-b-11" }, replay.rng),
+    "One free action per turn: a second East take is not allowed",
+  );
+  replay.state.players[0].hand.push({ ...removeFromMarket(replay.state, "dragonara-b-11"), faceUp: true });
+  for (const action of [
+    { type: "playAlliance", player: 0, instanceId: "shavvinne-a-2" },
+    {
+      type: "proposePolicy",
+      player: 0,
+      revealIds: ["shavvinne-b-1", "smarbbit-b-3"],
+      discardId: "smarbbit-b-3",
+      district: District.Smarbbit,
+      policyId: PolicyId.SmarbbitA,
+    },
+    { type: "takeMarket", player: 0, instanceId: "smarbbit-b-7" },
+  ] satisfies Action[]) {
+    replay = stepReplay(replay, action);
+  }
+  const reported = replay.state;
   const ids = reported.market.map((c) => c.instanceId);
   assert(
     ids.join() === "smarbbit-b-17,shavvinne-b-13,ev-event-south-clans-of-massacre,horsard-b-16,shavvinne-a-6",
@@ -666,4 +677,60 @@ function randomStep(replay: Replay, i: number): Replay {
   return stepReplay(replay, pool[chooser.nextInt(pool.length)]!);
 }
 
-report("Expansion ok: setup, victories, West/South/North/East effects, Market events and costs, buying (effect, civil, legacy), election rows, full games.");
+// --- Order 1 and its monument by game (Joe, 2026-12-04) ------------------------------------
+{
+  for (const expansion of [false, true]) {
+    const wanted = expansion ? [PartyId.Trinity, MonumentId.RomanBasilica] : [PartyId.Renaissance, MonumentId.HospitallerChapel];
+    const other = expansion ? [PartyId.Renaissance, MonumentId.HospitallerChapel] : [PartyId.Trinity, MonumentId.RomanBasilica];
+    for (let seed = 1; seed <= 40; seed++) {
+      let replay = newReplay(seed, { expansion });
+      const dealt = [...replay.state.setup!.dealtParties[0], ...replay.state.setup!.dealtParties[1]];
+      while (replay.state.phase === Phase.Setup) {
+        replay = stepReplay(replay, legalActions(replay.state, currentActor(replay.state))[0]!);
+      }
+      const seen = new Set<string>([
+        ...dealt,
+        ...replay.state.unusedParties,
+        ...[...replay.state.availableMonuments, ...replay.state.monumentDeck].map((card) => card.cardId),
+      ]);
+      assert(wanted.every((id) => seen.has(id)), `${expansion ? "Expansion" : "Base"} game ${seed}: has ${wanted.join(" and ")}`);
+      assert(!other.some((id) => seen.has(id)), `${expansion ? "Expansion" : "Base"} game ${seed}: never ${other.join(" or ")}`);
+    }
+  }
+}
+
+// --- Roman Basilica (Legacy & Diplomacy, Joe 2026-12-04) ------------------------------------
+// "When built, disable Political Victory (can't be enabled by a Legacy Event) and flip all Legacy
+// Victories to inactive." Later legacy events can activate them again (Ian, 2026-12-04).
+{
+  const { state, rng } = start(61);
+  const me = state.activePlayer;
+  state.expansion!.activeVictories = [VictoryKind.Military, VictoryKind.Cultural];
+  const basilica: CardInstance = { instanceId: MonumentId.RomanBasilica, cardId: MonumentId.RomanBasilica, faceUp: true };
+  state.availableMonuments = [basilica];
+  state.monumentDeck = state.monumentDeck.filter((card) => card.cardId !== MonumentId.RomanBasilica);
+  const shavvinne = state.deck.filter((card) => {
+    const def = getCard(card.cardId);
+    return def.kind === CardKind.Civil && def.district === District.Shavvinne;
+  }).slice(0, 5);
+  state.deck = state.deck.filter((card) => !shavvinne.includes(card));
+  state.players[me].hand = shavvinne.map((card) => ({ ...card, faceUp: false }));
+  state.policy[District.Shavvinne] = null;
+  assert(victoryActive(state, VictoryKind.Political), "Political Victory is active before the Basilica");
+  const { state: next, events } = apply(
+    state,
+    { type: "construct", player: me, instanceIds: shavvinne.map((card) => card.instanceId), monumentInstanceId: MonumentId.RomanBasilica },
+    rng,
+  );
+  assert(next.players[me].monuments.some((card) => card.cardId === MonumentId.RomanBasilica), "The Basilica is built");
+  assert(next.expansion!.activeVictories.length === 0, "…every legacy victory flips back to inactive");
+  assert(!victoryActive(next, VictoryKind.Political), "…and Political Victory is off");
+  assert(
+    events.some((event) => event.type === "basilicaBuilt" && event.flipped.join() === "military,cultural"),
+    "…with a basilicaBuilt event naming what flipped",
+  );
+  next.expansion!.activeVictories.push(VictoryKind.Military);
+  assert(victoryActive(next, VictoryKind.Military), "A later legacy event can activate a legacy victory again");
+}
+
+report("Expansion ok: setup, victories, West/South/North/East effects, Market events and costs, buying (effect, civil, legacy), election rows, Roman Basilica and the order-1 party by game, full games.");

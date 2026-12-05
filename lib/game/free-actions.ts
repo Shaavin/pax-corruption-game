@@ -1,6 +1,8 @@
 /**
- * Free actions (alliances and monuments, once per source per turn, action step
- * only). Moving cards in and out of the network lives in `network.ts`.
+ * Free actions: from alliances, monuments, and East events, action step only. Since 2026-12-04
+ * (Joe, via Ian) a player takes **one** free action per action step, and moving cards into the
+ * network counts as one (`network.ts`). Kybernetik Inc. ("Right after main action", no longer "As
+ * a free action" since 2026-11-26) is not one: it is offered whether or not the free action was used.
  */
 import { getCard } from "../cards/catalog.ts";
 import { EffectId } from "../cards/effects.ts";
@@ -22,8 +24,17 @@ import {
   type GameState,
   type PlayerId,
 } from "./types.ts";
+import { networkActions } from "./network.ts";
 import { isEventCard, marketTakeSources } from "./world.ts";
 import { otherPlayer } from "./zones.ts";
+
+/** Free actions per action step (Joe, 2026-12-04; before, any number, each source once). */
+export const FREE_ACTIONS_PER_TURN = 1;
+
+/** Has the player already taken this turn's free action? */
+export function freeActionTaken(state: GameState): boolean {
+  return state.turn.freeActionsUsed.length >= FREE_ACTIONS_PER_TURN;
+}
 
 /** Architecture Inc. (2026-11-26): its district's cards are wild for its free construction. */
 export const ARCHITECTURE_WILD = District.Shavvinne;
@@ -53,12 +64,15 @@ export type FreeActionSource = {
 export function freeActionSources(state: GameState, player: PlayerId): FreeActionSource[] {
   if (state.phase !== Phase.Action || state.activePlayer !== player || state.pending.length > 0) return [];
   const used = new Set(state.turn.freeActionsUsed);
+  // One free action per turn: once taken, only Kybernetik Inc. (not a free action) remains.
+  const taken = freeActionTaken(state);
+  const open = (ability: Ability) => !taken || ability === "kybernetik";
   const sources: FreeActionSource[] = [];
   for (const alliance of activeAlliances(state)) {
     if (alliance.owner !== player || used.has(alliance.card.instanceId)) continue;
     for (const effectId of alliance.effectIds) {
       const ability = ABILITY_OF[effectId];
-      if (ability) {
+      if (ability && open(ability)) {
         sources.push({ source: alliance.card.instanceId, cardId: alliance.card.cardId, ability, district: alliance.printed });
       }
     }
@@ -69,12 +83,12 @@ export function freeActionSources(state: GameState, player: PlayerId): FreeActio
     if (def.kind !== CardKind.Monument) continue;
     for (const effect of def.effects) {
       const ability = ABILITY_OF[effect.id];
-      if (ability) sources.push({ source: monument.instanceId, cardId: monument.cardId, ability, district: def.district });
+      if (ability && open(ability)) sources.push({ source: monument.instanceId, cardId: monument.cardId, ability, district: def.district });
     }
   }
   // East events (expansion): "As a free action, take a <district> card from Market."
   for (const event of marketTakeSources(state, player)) {
-    if (used.has(event.card.instanceId)) continue;
+    if (used.has(event.card.instanceId) || !open("eastTake")) continue;
     sources.push({ source: event.card.instanceId, cardId: event.card.cardId, ability: "eastTake", district: event.district });
   }
   return sources;
@@ -184,8 +198,10 @@ export function freeActions(state: GameState, player: PlayerId): FreeActionActio
   return actions;
 }
 
+/** Is a free action still open (keeps the action step open after the main action)? Moving cards into the network counts. */
 export function hasFreeAction(state: GameState): boolean {
-  return freeActions(state, state.activePlayer).length > 0;
+  const player = state.activePlayer;
+  return freeActions(state, player).length > 0 || networkActions(state, player).some((action) => action.type === "toNetwork");
 }
 
 function printedDistrictOrNull(cardId: string): DistrictId | null {
