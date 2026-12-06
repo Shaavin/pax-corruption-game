@@ -467,6 +467,9 @@ function InfluenceRow({
   );
 }
 
+/** The Popularity bar counts down ("3 away", "2 away", "1 away") from this many cards short. */
+const POPULARITY_COUNTDOWN = 3;
+
 /** Popularity Victory as a tug-of-war of this district's support piles (lead by 9). */
 function PopularityTug({
   you,
@@ -492,13 +495,18 @@ function PopularityTug({
       target={target}
       active={rule?.active ?? true}
       voided={zeroedBy !== null}
+      countdownFrom={POPULARITY_COUNTDOWN}
       onOpen={onOpen}
       explain={(lead, state) =>
         zeroedBy
           ? `${zeroedBy} is in play: ${DISTRICT_LABEL[district]} support counts as 0 for both players (piles: you ${you}, opponent ${opponent}). No Popularity lead, no influence from support, and no Recruit in ${DISTRICT_LABEL[district]} until it leaves play.`
           : `Popularity in ${DISTRICT_LABEL[district]}: support piles you ${you}, opponent ${opponent}${
               lead === 0 ? " (even)" : ` (${lead > 0 ? "you" : "they"} lead by ${Math.abs(lead)})`
-            }. Lead by ${target} in one district for Popularity Victory.${tugStateText(state)}`
+            }. Lead by ${target} in one district for Popularity Victory.${
+              state === "far" && lead !== 0 && target - Math.abs(lead) <= POPULARITY_COUNTDOWN
+                ? ` ${target - Math.abs(lead)} away.`
+                : tugStateText(state)
+            }`
       }
     />
   );

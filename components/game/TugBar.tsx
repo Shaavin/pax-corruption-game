@@ -6,6 +6,7 @@ import { useNotice } from "./notice";
  * A lead-based victory as a tug-of-war (Popularity, Cultural): label, the opponent's count,
  * a track with win lines at the needed lead on each side, your count, and a state badge.
  * The marker sits at your lead (right) or theirs (left); amber one step away, gold when won.
+ * An "N away" badge shows from `countdownFrom` cards short (1 by default; Popularity uses 3).
  * Narrow lanes (`@max-[15rem]` container) drop the "Opp"/"You" words.
  */
 export function TugBar({
@@ -15,6 +16,7 @@ export function TugBar({
   target,
   active = true,
   voided = false,
+  countdownFrom = 1,
   explain,
   onOpen,
 }: {
@@ -30,6 +32,8 @@ export function TugBar({
    * through, a lock replaces the marker, and the lead is 0. The `explain` text should say why.
    */
   voided?: boolean;
+  /** Show the "N away" badge once a lead is this many cards or fewer from the target. */
+  countdownFrom?: number;
   /** Tooltip and tap text, given the computed lead and state. */
   explain: (lead: number, state: TugState) => string;
   /** Tapping opens this (e.g. the support piles) instead of showing the explanation. */
@@ -39,6 +43,8 @@ export function TugBar({
   const lead = voided ? 0 : you - opponent; // + toward you (right), − toward them (left)
   const gap = target - Math.abs(lead);
   const state: TugState = !active ? "off" : lead !== 0 && gap <= 0 ? "met" : lead !== 0 && gap === 1 ? "close" : "far";
+  // Cards still needed by whoever leads, when it's within the countdown (null otherwise).
+  const away = active && !voided && lead !== 0 && gap >= 1 && gap <= countdownFrom ? gap : null;
   const span = target + 1;
   const pct = (value: number) => `${((Math.max(-span, Math.min(span, value)) + span) / (2 * span)) * 100}%`;
   const markerColor =
@@ -103,7 +109,7 @@ export function TugBar({
       </span>
       {voided ? <span className="font-bold text-[var(--ember)] uppercase">×0</span> : null}
       {state === "off" && !voided ? <span className="text-stone-500 @max-[15rem]:hidden">off</span> : null}
-      {state === "close" && !voided ? <span className="font-bold text-amber-300 uppercase">1 away</span> : null}
+      {away !== null ? <span className="font-bold text-amber-300 uppercase">{away} away</span> : null}
       {state === "met" && !voided ? <span className="font-bold text-[var(--act)] uppercase">Win ★</span> : null}
     </div>
   );
