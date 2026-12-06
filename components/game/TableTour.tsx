@@ -192,11 +192,11 @@ const STEP_DEFS: StepDef[] = [
     target: "history",
     desktop: {
       title: "History",
-      body: "Every public move, tinted by who made it; the corner icon says what kind of move. Stuck? Hover anything greyed out for why, or any number for what it means.",
+      body: "Each main action, free action, politics action, and Market move, ringed by who made it; the corner icon's color says which. Hover one for what followed from it. Stuck? Hover anything greyed out for why, or any number for what it means.",
     },
     phone: {
       title: "The log",
-      body: "Tap Log for every public move; the corner icon says what kind. Tap anything greyed out for why. Good luck!",
+      body: "Tap Log for every move (main, free, politics, Market); tap one for what followed from it. Tap anything greyed out for why. Good luck!",
     },
   },
 ];

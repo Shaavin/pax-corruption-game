@@ -3,19 +3,15 @@
 import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  BallotIcon,
   BasketIcon,
   BoltIcon,
   CoinIcon,
   ColumnsIcon,
   CrownIcon,
-  DiscardIcon,
   FlagIcon,
   GlobeIcon,
-  PersonIcon,
   PlayIcon,
   ScrollIcon,
-  SealIcon,
   SeatIcon,
 } from "./action-icons";
 import { CardBack, CardView } from "./CardView";
@@ -25,10 +21,12 @@ import { usePeek } from "./peek";
 import { getCard } from "@/lib/cards/catalog";
 import { CardKind, type DistrictId } from "@/lib/cards/schema";
 import {
+  ActionLogCategory,
   ActionLogKind,
   buildActionLog,
   logCardBack,
   type ActionLogCard,
+  type ActionLogCategoryId,
   type ActionLogEntry,
   type ActionLogKindId,
 } from "@/lib/game/action-log";
@@ -48,25 +46,29 @@ const BACK_SRC = {
 } as const;
 
 /**
- * What kind of move a tile is: its icon sits in the tile's corner (or fills a tile with no card),
- * and its label heads the details. The icons and colors match the action cards beside the hand.
+ * The four kinds of move, one color each (kept clear of the seat colors, teal and rose):
+ * the tile's corner icon and the details' heading use it.
  */
-const KIND_MARK: Record<ActionLogKindId, { icon: ReactNode; label: string; accent: string }> = {
-  [ActionLogKind.Play]: { icon: <PlayIcon />, label: "Played", accent: "#e7e5e4" },
-  [ActionLogKind.Recruit]: { icon: <FlagIcon />, label: "Recruited", accent: "#f0857a" },
-  [ActionLogKind.Construct]: { icon: <ColumnsIcon />, label: "Monument", accent: "#c6a56c" },
-  [ActionLogKind.Fund]: { icon: <CoinIcon />, label: "Funded a monument", accent: "#e0b45c" },
-  [ActionLogKind.Senate]: { icon: <SeatIcon />, label: "Senate", accent: "#b9a6e8" },
-  [ActionLogKind.Proposal]: { icon: <ScrollIcon />, label: "Policy", accent: "#8cc4ec" },
-  [ActionLogKind.Market]: { icon: <BasketIcon />, label: "From the Market", accent: "#f6a35c" },
-  [ActionLogKind.Party]: { icon: <PersonIcon />, label: "Party", accent: "#d6d3d1" },
-  [ActionLogKind.Election]: { icon: <BallotIcon />, label: "Election", accent: "#f5c76b" },
-  [ActionLogKind.Decree]: { icon: <SealIcon />, label: "Decree", accent: "#e9a8d0" },
-  [ActionLogKind.Discard]: { icon: <DiscardIcon />, label: "Discarded", accent: "#a8a29e" },
-  [ActionLogKind.Victory]: { icon: <CrownIcon />, label: "Victory", accent: "#f5c76b" },
-  [ActionLogKind.Ability]: { icon: <BoltIcon />, label: "Ability", accent: "#6ee7a8" },
-  [ActionLogKind.Network]: { icon: <NetworkIcon className="size-full" />, label: "Network", accent: "#6ee7a8" },
-  [ActionLogKind.Relation]: { icon: <GlobeIcon />, label: "Relations", accent: "#93c5fd" },
+const CATEGORY_MARK: Record<ActionLogCategoryId, { label: string; accent: string }> = {
+  [ActionLogCategory.Main]: { label: "Main action", accent: "#f5f5f4" },
+  [ActionLogCategory.Free]: { label: "Free action", accent: "#fde047" },
+  [ActionLogCategory.Politics]: { label: "Politics", accent: "#c4b5fd" },
+  [ActionLogCategory.Market]: { label: "Market", accent: "#fb923c" },
+};
+
+/** Which move within its kind: the icon matches the action cards beside the hand. */
+const KIND_ICON: Record<ActionLogKindId, ReactNode> = {
+  [ActionLogKind.Play]: <PlayIcon />,
+  [ActionLogKind.Recruit]: <FlagIcon />,
+  [ActionLogKind.Construct]: <ColumnsIcon />,
+  [ActionLogKind.Ability]: <BoltIcon />,
+  [ActionLogKind.Network]: <NetworkIcon className="size-full" />,
+  [ActionLogKind.Senate]: <SeatIcon />,
+  [ActionLogKind.Proposal]: <ScrollIcon />,
+  [ActionLogKind.Fund]: <CoinIcon />,
+  [ActionLogKind.Victory]: <CrownIcon />,
+  [ActionLogKind.Market]: <BasketIcon />,
+  [ActionLogKind.Event]: <GlobeIcon />,
 };
 
 type HistoryRailProps = {
@@ -75,9 +77,9 @@ type HistoryRailProps = {
 };
 
 /**
- * Hearthstone-style history: a column of recent actions on the left edge,
- * newest at the bottom, tinted by who acted, with what kind of move each was in
- * its corner. Hover or click a tile for details.
+ * Hearthstone-style history: a column of recent moves on the left edge (main actions, free
+ * actions, politics, and the Market), newest at the bottom, ringed by who acted, with the kind
+ * of move in its corner. Hover or click a tile for details, including what followed from it.
  */
 export function HistoryRail({ events, viewer }: HistoryRailProps) {
   const names = usePlayerNames();
@@ -174,8 +176,7 @@ export function HistoryRail({ events, viewer }: HistoryRailProps) {
   );
 }
 
-function seatColor(player: PlayerId | null, viewer: PlayerId): string {
-  if (player === null) return "var(--act)";
+function seatColor(player: PlayerId, viewer: PlayerId): string {
   return player === viewer ? "var(--you)" : "var(--opp)";
 }
 
@@ -191,9 +192,9 @@ function LogTile({ entry, viewer, active }: { entry: ActionLogEntry; viewer: Pla
         <span
           aria-hidden
           className="absolute right-0 bottom-0 z-10 flex size-[1.05rem] items-center justify-center rounded-tl-md bg-black/80"
-          style={{ color: KIND_MARK[entry.kind].accent }}
+          style={{ color: CATEGORY_MARK[entry.category].accent }}
         >
-          <span className="flex size-3">{KIND_MARK[entry.kind].icon}</span>
+          <span className="flex size-3">{KIND_ICON[entry.kind]}</span>
         </span>
       ) : null}
     </span>
@@ -212,9 +213,9 @@ function TileFace({ entry }: { entry: ActionLogEntry }) {
       <span
         aria-hidden
         className={`flex h-full w-full items-center justify-center ${tone}`}
-        style={{ color: entry.district && entry.kind !== ActionLogKind.Victory ? "#1c1917" : KIND_MARK[entry.kind].accent }}
+        style={{ color: entry.district && entry.kind !== ActionLogKind.Victory ? "#1c1917" : CATEGORY_MARK[entry.category].accent }}
       >
-        <span className="flex size-5">{KIND_MARK[entry.kind].icon}</span>
+        <span className="flex size-5">{KIND_ICON[entry.kind]}</span>
       </span>
     );
   }
@@ -241,7 +242,7 @@ function LogPreview({ entry, top, viewer }: { entry: ActionLogEntry; top: number
   const related = entry.related.filter(
     (card, index) => card.faceUp && !(entry.primary && index === 0 && card.cardId === entry.primary.cardId),
   );
-  const actor = entry.player === null ? "Table" : entry.player === viewer ? "You" : playerLabel(entry.player);
+  const actor = entry.player === viewer ? "You" : playerLabel(entry.player);
 
   return (
     <div
@@ -253,14 +254,21 @@ function LogPreview({ entry, top, viewer }: { entry: ActionLogEntry; top: number
         <p className="label flex items-center gap-1.5">
           <span style={{ color: seatColor(entry.player, viewer) }}>{actor}</span>
           <span aria-hidden className="text-stone-500">·</span>
-          <span className="flex items-center gap-1" style={{ color: KIND_MARK[entry.kind].accent }}>
+          <span className="flex items-center gap-1" style={{ color: CATEGORY_MARK[entry.category].accent }}>
             <span aria-hidden className="flex size-3">
-              {KIND_MARK[entry.kind].icon}
+              {KIND_ICON[entry.kind]}
             </span>
-            {KIND_MARK[entry.kind].label}
+            {CATEGORY_MARK[entry.category].label}
           </span>
         </p>
         <p className="mt-1 mb-2 max-w-72 text-sm leading-snug text-stone-100">{entry.summary}</p>
+        {entry.details.length > 0 ? (
+          <ul className="mb-2 max-w-72 space-y-0.5 border-l border-white/15 pl-2 text-xs leading-snug text-stone-300">
+            {entry.details.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className="flex flex-wrap items-end gap-2">
           {entry.primary ? (
             <CardView
