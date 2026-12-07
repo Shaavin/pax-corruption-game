@@ -15,7 +15,7 @@ Do not invent answers. If a task depends on one of these, stop and ask, then mov
 | Topic | Decision |
 | --- | --- |
 | Network influence | Each card in a player's network gives that player **+2 influence** in the card's district, in every district. Planet Next's printed +1 per Horsard network card **stacks** (+3 per Horsard card for its owner). It goes when the card leaves the network. South's "influence is support" drops it, like every other source. |
-| Network: moving cards in (UI) | The engine rule is unchanged (any number of cards under the one free action, until you do anything else). The board lets you pick several hand cards and move them in one click. |
+| Network: moving cards in | **One move per turn**: it puts in any number of cards, from every district the player's network is enabled in, as the turn's free action. After it, no more cards go in until the player's next turn (it used to stay open until the player did anything else). The board's Network card picks the cards and moves them in one click, and stays dimmed for the rest of the turn once used. |
 | Century Inc. under United Front | The replaced alliance leaves its **owner's** tableau, so a Smarbbit one goes to the **owner's opponent's** Smarbbit pile: to the Century Inc. player when they replaced the opponent's alliance, to the opponent when they replaced their own. |
 
 ### 2026-12-04 (Joe, via Ian): one free action, order 1 by game
@@ -23,7 +23,7 @@ Do not invent answers. If a task depends on one of these, stop and ask, then mov
 | Topic | Decision |
 | --- | --- |
 | Free actions | Joe: "players are limited to only 1 free action during each action step." One per turn in total, whatever its source (alliance, monument, East event, network). |
-| Network: moving cards in | Joe: "Playing cards into Network is now considered a free action." Ruled with Ian: **any number of cards** go in under that one free action; the first card starts it and more may follow until the player does anything else. **Action step only.** Before the main action, only while a main action stays playable (no stranding, no stuck turn). |
+| Network: moving cards in | Joe: "Playing cards into Network is now considered a free action." Ruled with Ian: **any number of cards** go in under that one free action; the first card starts it and more may follow until the player does anything else (**superseded 2026-12-07**: one move, then closed for the turn). **Action step only.** Before the main action, only while a main action stays playable (no stranding, no stuck turn). |
 | Network: taking cards out | Unchanged: free, any time in your own turn (action, politics, income). Ian, 2026-12-04. |
 | Network disabled | Joe: cards "automatically bounced back into player's hand": as already implemented (2026-11-18). |
 | Kybernetik Inc. | Not a free action ("Right after main action" since 2026-11-26, no longer "As a free action"): usable whether or not the turn's free action was taken. Inferred from the printed text; confirm with Joe if it matters. |

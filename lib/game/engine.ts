@@ -62,11 +62,6 @@ export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
     throw new IllegalActionError("It is not this player's turn");
   }
 
-  // Adding cards to the network (the turn's free action) lasts until the player does anything else.
-  if (action.type !== "toNetwork" && action.type !== "fromNetwork" && action.type !== "setAside") {
-    next.turn.addingToNetwork = false;
-  }
-
   switch (action.type) {
     case "chooseParty":
       events.push(...applyChooseParty(next, action));

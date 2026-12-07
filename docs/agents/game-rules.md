@@ -315,7 +315,7 @@ Defined 2026-11-18 (Joe, via Ian). A **network** is a voluntarily revealed part 
 
 - Disabled by default. An ability enables it for one district; only cards of that district can go into that network.
 - **Exclusive by default**: it belongs to the ability's owner (Planet Next's owner, an East event's buyer) unless the card says "both players" (Consultative Office). Foreign Influence setup events have no owner and apply to both.
-- **Moving cards in is a free action** (Joe, 2026-12-04): the turn's one free action, in the action step only. Any number of cards go in under it (ruled with Ian): the first card starts it, and more may follow until you do anything else. Before your main action, only while a main action stays playable.
+- **Moving cards in is a free action** (Joe, 2026-12-04): the turn's one free action, in the action step only. One move puts in any number of cards, from every district your network is enabled in (Ian); once made, no more cards go in until your next turn (Ian, 2026-12-07). Before your main action, only while a main action stays playable.
 - **Taking cards out** stays free: any time during your own turn (action, politics, or income step).
 - **Each network card gives its owner +2 influence** in its district (Ian, 2026-12-07; Planet Next adds +1 more in Horsard).
 - Network cards are usable **as if in hand** for any action. Nothing else interacts with them: conspiracies don't wipe them, and they are never discarded except when spent.

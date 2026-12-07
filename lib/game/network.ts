@@ -7,10 +7,10 @@
  * even past the hand limit (no discard; you just can't take or draw until under it).
  *
  * Moving cards in (Joe, 2026-12-04): "Playing cards into Network is now considered a
- * free action", and a turn has one free action. Ruled with Ian: any number of cards
- * go in under that one free action, during the action step only; the first card
- * starts it and more may follow until the player does anything else. Taking cards
- * back out to the hand stays free during your own turn (action, politics, income).
+ * free action", and a turn has one free action. Ruled with Ian: one move puts in any
+ * number of cards, from any districts enabled for the player, during the action step
+ * only; once made, no more cards go in that turn (2026-12-07). Taking cards back out
+ * to the hand stays free during your own turn (action, politics, income).
  *
  * Enabled by: Consultative Office (Smarbbit policy, both players), Planet Next
  * (its owner, Horsard), and the East events (their buyer, or both players for a
@@ -61,22 +61,24 @@ function canMoveOut(state: GameState, player: PlayerId): boolean {
 }
 
 /**
- * Putting cards in: the turn's free action, in the action step. Open while no free action has
- * been taken, or while this one is under way. (The engine also requires a main action to stay
- * reachable before the main action, as for any free action.)
+ * Putting cards in: the turn's free action, in the action step, open while no free action has
+ * been taken (this one included). (The engine also requires a main action to stay reachable
+ * before the main action, as for any free action.)
  */
 export function networkInBlock(state: GameState, player: PlayerId): string | null {
   if (state.activePlayer !== player || state.pending.length > 0 || state.victory !== null) {
     return "You can add cards to your network only during your own turn";
   }
   if (state.phase !== Phase.Action) return "Adding cards to your network is a free action: action step only";
-  if (!state.turn.addingToNetwork && state.turn.freeActionsUsed.length > 0) {
-    return "You've already taken this turn's free action";
-  }
+  // One free action per turn, the network's own included: the message is the same either way.
+  if (state.turn.freeActionsUsed.length > 0) return "You've already taken this turn's free action";
   return null;
 }
 
-/** One action per card: hand → network (enabled districts), network → hand. */
+/**
+ * One action per card: hand → network (enabled districts), network → hand. A `toNetwork`
+ * action may carry several cards; the board sends them together.
+ */
 export function networkActions(state: GameState, player: PlayerId): NetworkAction[] {
   const seat = state.players[player];
   const districts = new Set(networkDistricts(state, player));
@@ -117,11 +119,8 @@ export function applyNetworkMove(state: GameState, action: NetworkAction, events
     }
     seat.hand = seat.hand.filter((card) => !ids.has(card.instanceId));
     seat.network.push(...cards.map((card) => ({ ...card, faceUp: true })));
-    // The first card in uses the turn's free action; more may follow while it's under way.
-    if (!state.turn.addingToNetwork) {
-      state.turn.freeActionsUsed.push(NETWORK_FREE_ACTION);
-      state.turn.addingToNetwork = true;
-    }
+    // All of them together are the turn's free action: no more go in this turn.
+    state.turn.freeActionsUsed.push(NETWORK_FREE_ACTION);
     events.push({ type: "networkMoved", player: action.player, direction: "in", cardIds: cards.map((card) => card.cardId) });
   } else {
     const cards = seat.network.filter((card) => ids.has(card.instanceId));

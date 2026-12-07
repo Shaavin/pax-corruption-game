@@ -377,7 +377,7 @@ function NetworkMark({ district, reach }: { district: DistrictId; reach: Network
   const notify = useNotice();
   const name = DISTRICT_LABEL[district];
   const text = reach.you
-    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. In your action step, moving ${name} cards from your hand into your network is your free action (as many cards as you like): each gives you +2 influence here, they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them. Take them back out any time in your turn.`
+    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. In your action step, moving ${name} cards from your hand into your network is your free action, once per turn: tap Network beside your hand and move as many cards as you like in one go. Each gives you +2 influence here, they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them. Take them back out any time in your turn.`
     : `Your opponent's network is enabled in ${name}, but not yours: only they can keep ${name} cards there, outside their hand limit.`;
   return (
     <button

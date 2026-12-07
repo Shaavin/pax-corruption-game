@@ -445,7 +445,6 @@ export function HotseatSession(props: HotseatSessionProps) {
         action.type === "playAlliance" ||
         action.type === "playConspiracy" ||
         action.type === "influenceSenate" ||
-        action.type === "toNetwork" ||
         action.type === "fromNetwork"
       ) {
         ids.add("instanceId" in action ? action.instanceId : action.instanceIds[0]!);
@@ -575,7 +574,6 @@ export function HotseatSession(props: HotseatSessionProps) {
   const networkFor = selectedCard
     ? playableNetworkActions(state, viewer).filter((action) => action.instanceIds[0] === selectedCard.instanceId)
     : [];
-  const toNetwork = spendKind ? undefined : networkFor.find((action) => action.type === "toNetwork");
   function addToNetwork(instanceIds: string[]) {
     dispatch({ type: "toNetwork", player: viewer, instanceIds });
   }
@@ -695,14 +693,27 @@ export function HotseatSession(props: HotseatSessionProps) {
       onClick: modeCard("construct", null, () => startMode("construct")),
     });
   }
-  if (inAction && (networkInIds.size > 0 || spendKind === "network")) {
+  // The network's free action: one move per turn, any number of cards. Once this turn's free action
+  // is taken (this one or another), the card stays dimmed and says why; it's back next turn.
+  const myNetworks = inAction && state.activePlayer === viewer && (!allow || offered("toNetwork")) ? networkDistricts(state, viewer) : [];
+  if (myNetworks.length > 0 || spendKind === "network") {
+    const fits = state.players[viewer].hand.some((card) => {
+      const district = printedDistrictOrNull(card.cardId);
+      return district !== null && myNetworks.includes(district);
+    });
     actionCards.push({
       id: "network",
       kind: "network",
       title: "Network",
-      detail: state.turn.addingToNetwork
-        ? "Move more cards from your hand into your network"
-        : "Move any number of cards from your hand into your network: +2 influence each in their district, outside your hand limit",
+      detail: "Move any number of cards from your hand into your network, from every district it's enabled in: +2 influence each, outside your hand limit. Once per turn",
+      blockedReason:
+        spendKind === "network" || networkInIds.size > 0
+          ? null
+          : state.turn.freeActionsUsed.length > 0
+            ? "you've already taken this turn's free action"
+            : !fits
+              ? `no card in your hand can go in (enabled: ${myNetworks.map((district) => DISTRICT_NAME[district]).join(", ")})`
+              : "adding to your network now would leave you no main action",
       active: spendKind === "network",
       onClick: modeCard("network", null, () => startMode("network")),
     });
@@ -1035,13 +1046,11 @@ export function HotseatSession(props: HotseatSessionProps) {
           onSelectHand: selectCard,
           targetDistrict: playDistrict,
           targetLabel,
-          // The tray takes the picked cards: several in Network mode, or the one card selected to play.
+          // In Network mode the tray takes the picked cards (all of them: one move per turn).
           networkTarget:
             spendKind === "network" && selectedHandIds.length > 0
               ? { count: selectedHandIds.length, onSelect: () => addToNetwork(selectedHandIds) }
-              : toNetwork
-                ? { count: 1, onSelect: () => dispatch(toNetwork) }
-                : null,
+              : null,
           onSelectDistrict: (district: DistrictId) => {
             if (!inAction || !selectedCard || playDistrict !== district) return;
             const kind = getCard(selectedCard.cardId).kind;

@@ -136,11 +136,6 @@ export type TurnState = {
    * Inc. is not a free action, but its use is recorded here too (it ends the action step).
    */
   freeActionsUsed: string[];
-  /**
-   * Moving cards into the network is the turn's free action, and any number of cards may go in:
-   * true while that free action is under way, so more cards may follow until another action.
-   */
-  addingToNetwork?: boolean;
 };
 
 /** An event played for its effect, sitting in the common area. */
