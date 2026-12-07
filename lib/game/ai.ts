@@ -25,7 +25,7 @@ import { netEvaluator, type Net } from "./ai-net.ts";
 import { CLASSIC, positionScore, type Weights } from "./ai-score.ts";
 import { apply, currentActor, legalActions } from "./engine.ts";
 import { createSeededRng, type Rng } from "./rng.ts";
-import type { Action, GameState, PlayerId } from "./types.ts";
+import type { Action, GameState, NetworkAction, PlayerId } from "./types.ts";
 import { cloneState, otherPlayer } from "./zones.ts";
 
 export { positionScore, type Weights } from "./ai-score.ts";
@@ -260,9 +260,26 @@ const QUIET = new Set<Action["type"]>(["endAction", "endPolitics", "passIncome",
 /**
  * The moves the computer considers. It never takes cards back out of its network
  * (they stay usable as if in hand), so in-and-out can't loop forever.
+ *
+ * Moving cards into the network is one move per turn, of any number of cards (2026-12-07), and
+ * the rules list one move per card. Besides those, it considers each district's eligible cards
+ * together and all of them at once, so it can fill its network in the one move it gets.
  */
 function aiOptions(state: GameState, seat: PlayerId): Action[] {
-  return legalActions(state, seat).filter((action) => action.type !== "fromNetwork");
+  const options = legalActions(state, seat).filter((action) => action.type !== "fromNetwork");
+  const singles = options.filter((action): action is NetworkAction => action.type === "toNetwork");
+  if (singles.length < 2) return options;
+  const byDistrict = new Map<string, string[]>();
+  for (const action of singles) {
+    const id = action.instanceIds[0]!;
+    const card = state.players[seat].hand.find((entry) => entry.instanceId === id);
+    const def = card ? getCard(card.cardId) : null;
+    const district = def && "district" in def ? def.district : "";
+    byDistrict.set(district, [...(byDistrict.get(district) ?? []), id]);
+  }
+  const bundles = [...byDistrict.values()].filter((ids) => ids.length > 1);
+  if (byDistrict.size > 1) bundles.push(singles.map((action) => action.instanceIds[0]!));
+  return [...options, ...bundles.map((instanceIds): Action => ({ type: "toNetwork", player: seat, instanceIds }))];
 }
 
 /**
