@@ -8,7 +8,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { Hand } from "./Hand";
 import { HistoryRail } from "./HistoryRail";
 import { Lane, type InPlayPick } from "./Lane";
-import { NetworkTray } from "./NetworkTray";
+import { NetworkTray, type NetworkTarget } from "./NetworkTray";
 import { PeekContext, type PeekCard } from "./peek";
 import { PlayerAid } from "./PlayerAid";
 import { PlayerBar } from "./PlayerBar";
@@ -38,7 +38,7 @@ export type TableInteraction = {
   targetLabel: string;
   onSelectDistrict: (district: DistrictId) => void;
   /** The selected hand card can go into your network: the network box is a target. */
-  networkTarget?: { label: string; onSelect: () => void } | null;
+  networkTarget?: NetworkTarget | null;
   takeableMarketIds: ReadonlySet<string>;
   marketMode?: "take" | "use";
   onTakeMarket: (instanceId: string) => void;

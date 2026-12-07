@@ -270,7 +270,7 @@ function Plate({
           <InfoTip label="How to read a district">
             Hover or tap the district&apos;s name for its overview card: how many civil cards of
             each value it has. The top row is <b>influence</b>, theirs on the left and yours on the right: civil card
-            values + 1 per support-pile card (+1 per Horsard network card with Planet Next). The higher
+            values + 1 per support-pile card + 2 per card in that player&apos;s network for the district (3 in Horsard with Planet Next). The higher
             total wins the district at an election; the plate border shows who leads. Below,
             the <b>support piles</b> pull a tug-of-war: lead by 9 in one district to declare
             Popularity Victory. Tap that bar to see every card in both piles.
@@ -377,7 +377,7 @@ function NetworkMark({ district, reach }: { district: DistrictId; reach: Network
   const notify = useNotice();
   const name = DISTRICT_LABEL[district];
   const text = reach.you
-    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. In your action step, moving ${name} cards from your hand into your network is your free action (as many cards as you like): they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them. Take them back out any time in your turn.`
+    ? `Network enabled ${reach.opponent ? "for both players" : "for you"} in ${name}. In your action step, moving ${name} cards from your hand into your network is your free action (as many cards as you like): each gives you +2 influence here, they stay usable as if in hand, don't count toward your hand limit, and your opponent can see them. Take them back out any time in your turn.`
     : `Your opponent's network is enabled in ${name}, but not yours: only they can keep ${name} cards there, outside their hand limit.`;
   return (
     <button
@@ -412,7 +412,7 @@ function InfluenceRow({
       ? ` (${side.support} ${side.support === 1 ? "card" : "cards"} in the pile, but ${zeroedBy} makes ${DISTRICT_LABEL[district]} support count as 0)`
       : "";
   const text = (who: "Your" | "Their", side: Side) =>
-    `${who} influence here: ${side.influence.total} (${side.influence.civil} from civil cards + ${side.influence.support} from the support pile${zeroNote(side)}${side.influence.bank ? ` + ${side.influence.bank} from the network (Planet Next)` : ""}${side.influence.bonus ? ` + ${side.influence.bonus} from abilities` : ""}). More influence wins the district at an election.`;
+    `${who} influence here: ${side.influence.total} (${side.influence.civil} from civil cards + ${side.influence.support} from the support pile${zeroNote(side)}${side.influence.bank ? ` + ${side.influence.bank} from the network` : ""}${side.influence.bonus ? ` + ${side.influence.bonus} from abilities` : ""}). More influence wins the district at an election.`;
   const cell = (seat: "you" | "opponent") => {
     const side = seat === "you" ? you : opponent;
     const color = seat === "you" ? "var(--you)" : "var(--opp)";

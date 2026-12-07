@@ -371,8 +371,14 @@ function Dot({ on, color }: { on: boolean; color: string }) {
   );
 }
 
+/** "1 card left", "12 events left". */
+function left(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"} left`;
+}
+
 function MarketSection({
   market,
+  deckCount,
   electionActive,
   takeableIds,
   selectedIds,
@@ -388,12 +394,13 @@ function MarketSection({
       title="Market"
       tour="market"
       motionZone="market"
+      // What's left to come: the draw deck that refills the row, and (expansion) the event deck.
       aside={
         electionActive
-          ? "no refill during the election"
+          ? `no refill · ${left(deckCount, "card")}`
           : expansion
-            ? `${market.length} cards · events ${expansion.eventDeck} left`
-            : `${market.length} cards`
+            ? `${left(deckCount, "card")} · ${left(expansion.eventDeck, "event")}`
+            : left(deckCount, "card")
       }
       info={
         expansion ? (
@@ -675,7 +682,7 @@ function VictoryCardsSection({ expansion, race }: { expansion: ExpansionView; ra
 function SupplySection({ monuments, monumentFunding, deckCount, claimableIds, onClaimMonument, expansion, builtMonuments }: ZoneProps) {
   const cultural = expansion?.victories.find((entry) => entry.id === "cultural");
   return (
-    <Section title="Monuments" tour="supply" aside={`${deckCount} in the deck`}>
+    <Section title="Monuments" tour="supply">
       <div className="flex items-end justify-between gap-1">
         {monuments.map((entry) => {
           const catalog = resolveCard(entry.cardId);
@@ -713,7 +720,6 @@ function SupplySection({ monuments, monumentFunding, deckCount, claimableIds, on
         })}
         <div data-motion-origin="deck" className="ml-1 flex flex-col items-center gap-0.5" title={`${deckCount} cards left in the draw deck`}>
           <CardView name="Draw deck" art={CardBack.common} faceUp={false} size="mini" />
-          <span className="text-[0.6rem] font-semibold tabular-nums text-stone-300">{deckCount}</span>
         </div>
       </div>
       {cultural && builtMonuments ? (

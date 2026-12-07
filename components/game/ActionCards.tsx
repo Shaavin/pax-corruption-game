@@ -4,8 +4,9 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useNotice } from "./notice";
 import { usePeek, type PeekCard } from "./peek";
 import { BoltIcon, CoinIcon, ColumnsIcon, CrownIcon, FlagIcon, ScrollIcon, SeatIcon } from "./action-icons";
+import { NetworkIcon } from "./NetworkIcon";
 
-export type ActionCardKind = "recruit" | "construct" | "propose" | "senate" | "fund" | "declare" | "free";
+export type ActionCardKind = "recruit" | "construct" | "propose" | "senate" | "fund" | "declare" | "free" | "network";
 
 /** A special action shown as a card beside the hand (recruit, construct, free actions…). */
 export type ActionCardSpec = {
@@ -32,6 +33,7 @@ const KIND: Record<ActionCardKind, { tag: string | null; accent: string; icon: R
   fund: { tag: null, accent: "#e0b45c", icon: <CoinIcon /> },
   declare: { tag: "Victory", accent: "#f5c76b", icon: <CrownIcon /> },
   free: { tag: "Free action", accent: "#6ee7a8", icon: <BoltIcon /> },
+  network: { tag: "Free action", accent: "#6ee7a8", icon: <NetworkIcon className="aspect-square w-full" /> },
 };
 
 type ActionCardsProps = {

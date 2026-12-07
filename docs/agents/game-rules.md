@@ -177,7 +177,8 @@ Influence in a district electorate, per player:
 
 - Each of your civil cards there: its printed number
 - +1 per card in **your** support pile for that district
-- Horsard only, with Planet Next: +1 per card in your Horsard network
+- +2 per card of that district in your [network](#network) (Ian, 2026-12-07)
+- Horsard only, with Planet Next: +1 more per card in your Horsard network
 - Plus any policy, alliance, or monument modifiers
 
 Alliances are not district influence (Economic Reform is an exception: "each played card in Horsard, even alliance, gains +3 influence").
@@ -280,7 +281,7 @@ All districts start neutral.
 Rulings carried over from earlier play (still consistent with current text):
 
 - **Martial Law** applies only to Shavvinne: −1 alliance limit there; any action that would discard 2+ Shavvinne cards is illegal. A Shavvinne conspiracy is therefore illegal while it is active. When it passes, each player discards their Shavvinne alliances down to the new limit, to their own support pile (ruled 2026-11-18). With Model Society (limit 1) and two alliances there, the owner picks which one goes.
-- **United Front** looks at the **landing** pile. A card discarded to Smarbbit goes to the non-discarding player's Smarbbit pile. If Space Agency sends it elsewhere, the discarder keeps it. Applies to every discard source and can feed Popularity.
+- **United Front** looks at the **landing** pile. A card discarded to Smarbbit goes to the non-discarding player's Smarbbit pile. If Space Agency sends it elsewhere, the discarder keeps it. Applies to every discard source and can feed Popularity. An alliance Century Inc. replaces is discarded from its owner's tableau, so it goes to the owner's opponent (2026-12-07).
 - **Consultative Office**: enables the Smarbbit [network](#network) for **both** players. When the policy changes, everyone's Smarbbit network cards go back to hand.
 - **Currency Ballots**: a General Election drawn by this effect does not delay the mandatory discard. Finish draw-then-discard, then handle the election.
 
@@ -306,7 +307,7 @@ Notes:
 - **Order 1 by game** (Joe, 2026-12-04): a base game uses the **Renaissance Party** and **Hospitaller Chapel**; Legacy & Diplomacy uses the **Trinity Party** and **Roman Basilica**. Same starting cards and symbol; only the monument differs. Each game deals from 8 parties and builds from 8 monuments.
 - **Hospitaller Chapel** (base game, 2026-12-04): nothing to declare for Civil. When the final election is over, its owner wins Civil Victory **whoever won it** (ruled with Ian). Its owner may also declare Cultural Victory in the Politics step with 2+ more monuments than the opponent (the Chapel counts).
 - **Roman Basilica** (Legacy & Diplomacy, 2026-12-04): whoever builds it, Political Victory is off for the rest of the game, and every active legacy victory (Military, Popularity, Ideological, Cultural, Diplomatic) flips back to inactive. Later legacy events may activate them again (Ian, 2026-12-04); never Political. (It replaced the 2026-11-18 text: win Civil at the 3rd election or the end of the final one.)
-- **Planet Next** (revised 2026-11-18): enables the Horsard [network](#network) for its owner. Each card in the owner's Horsard network gives +1 influence in Horsard (it goes when the card leaves the network).
+- **Planet Next** (revised 2026-11-18): enables the Horsard [network](#network) for its owner. Each card in the owner's Horsard network gives +1 influence in Horsard (it goes when the card leaves the network), on top of the +2 every network card gives (2026-12-07): +3 per card.
 
 ### Network
 
@@ -316,6 +317,7 @@ Defined 2026-11-18 (Joe, via Ian). A **network** is a voluntarily revealed part 
 - **Exclusive by default**: it belongs to the ability's owner (Planet Next's owner, an East event's buyer) unless the card says "both players" (Consultative Office). Foreign Influence setup events have no owner and apply to both.
 - **Moving cards in is a free action** (Joe, 2026-12-04): the turn's one free action, in the action step only. Any number of cards go in under it (ruled with Ian): the first card starts it, and more may follow until you do anything else. Before your main action, only while a main action stays playable.
 - **Taking cards out** stays free: any time during your own turn (action, politics, or income step).
+- **Each network card gives its owner +2 influence** in its district (Ian, 2026-12-07; Planet Next adds +1 more in Horsard).
 - Network cards are usable **as if in hand** for any action. Nothing else interacts with them: conspiracies don't wipe them, and they are never discarded except when spent.
 - When a network is **disabled** (the policy changes, the event leaves play), its cards go straight back to the hand, even past the hand limit. No discard; you just can't take a Market card or draw at income until you're under the limit.
 - Enabled by: Consultative Office (Smarbbit, both players), Planet Next (Horsard, owner), East events Magic Realms / Private Islands / Rocky Bunkers / Unaccounted Pop. (their district, buyer).

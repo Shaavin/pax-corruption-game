@@ -279,8 +279,9 @@ export function applyFreeAction(state: GameState, action: FreeActionAction, rng:
 
 /**
  * Century Inc.: play an alliance from hand over an existing one. The replaced
- * card goes to the support pile of the player whose tableau held it; in the
- * opponent's tableau the new alliance becomes theirs.
+ * card goes to the support pile of the player whose tableau held it (under United
+ * Front, a Smarbbit one goes to that player's opponent); in the opponent's tableau
+ * the new alliance becomes theirs.
  */
 function replaceAlliance(
   state: GameState,
@@ -312,6 +313,8 @@ function replaceAlliance(
     replacedCardId: replaced.cardId,
     district: lane,
   });
-  discardCards(state, player, [{ card: replaced, owner: target.owner }], events);
+  // It leaves its owner's tableau, so United Front sends a Smarbbit one to the owner's
+  // opponent: to you when you replaced theirs.
+  discardCards(state, player, [{ card: replaced, owner: target.owner }], events, { unitedFrontFrom: target.owner });
   laneEntryTriggers(state, player, placed, events);
 }

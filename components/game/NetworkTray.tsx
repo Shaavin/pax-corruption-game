@@ -6,6 +6,8 @@ import { NetworkIcon } from "./NetworkIcon";
 import { resolveCard, type FixtureCard } from "./layout-fixture";
 import type { DistrictId } from "@/lib/cards/schema";
 
+export type NetworkTarget = { count: number; onSelect: () => void };
+
 type NetworkTrayProps = {
   cards: FixtureCard[];
   /** Districts where your network is enabled (listed in the label's tooltip). */
@@ -15,8 +17,8 @@ type NetworkTrayProps = {
   selectedIds?: ReadonlySet<string>;
   onSelect?: (instanceId: string) => void;
   blockedReasons?: ReadonlyMap<string, string>;
-  /** The selected hand card can move in: the box lights up and takes the click. */
-  target?: { label: string; onSelect: () => void } | null;
+  /** Picked hand cards can move in: the box lights up and takes the click. */
+  target?: NetworkTarget | null;
 };
 
 /**
@@ -54,7 +56,7 @@ export function NetworkTray({
       */}
       <span
         className="relative w-3.5 shrink-0 overflow-hidden rounded-md bg-[var(--you)]/12"
-        title={`Your network (${enabledText}): revealed cards outside your hand limit, usable as if in hand. Moving cards in is your free action (action step); take them out any time in your turn.`}
+        title={`Your network (${enabledText}): revealed cards outside your hand limit, usable as if in hand, each giving +2 influence in its district. Moving cards in is your free action (action step); take them out any time in your turn.`}
       >
         <span className="absolute inset-0 flex rotate-180 items-center justify-center gap-0.5 text-[0.45rem] leading-none font-bold tracking-[0.06em] whitespace-nowrap text-[var(--you)] uppercase [writing-mode:vertical-rl]">
           {/* The same mark as the district plates; upright despite the spine's rotation. */}
@@ -94,14 +96,17 @@ export function NetworkTray({
         </ol>
       )}
       {target ? (
+        // The whole box takes the click; a small tab on its top edge says what it does,
+        // clear of the cards inside.
         <button
           type="button"
           className="absolute inset-0 z-20 cursor-pointer rounded-xl"
-          aria-label={`${target.label}: your network`}
+          aria-label={`Move ${target.count === 1 ? "the picked card" : `${target.count} picked cards`} into your network`}
+          title="Moving cards into your network is your free action: each gives +2 influence in its district"
           onClick={target.onSelect}
         >
-          <span className="absolute inset-x-2 bottom-1.5 rounded-full bg-[var(--act)] px-2 py-0.5 text-center text-[0.6rem] font-semibold tracking-wide text-stone-950 shadow-lg">
-            {target.label}
+          <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[var(--act)] px-1.5 text-[0.55rem] leading-4 font-semibold whitespace-nowrap text-stone-950 shadow-md">
+            {target.count === 1 ? "Add here" : `Add ${target.count} here`}
           </span>
         </button>
       ) : null}

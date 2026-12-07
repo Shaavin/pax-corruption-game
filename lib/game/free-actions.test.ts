@@ -181,6 +181,31 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
   assert(lane.some((card) => card.instanceId === incoming.instanceId), "The new alliance is played for them, in that lane");
 }
 
+// Century Inc. under United Front: the replaced Smarbbit alliance leaves its owner's tableau,
+// so it lands in the owner's opponent's pile, whichever tableau it was in.
+for (const side of ["theirs", "mine"] as const) {
+  const { state, rng, me, them } = fresh(side === "theirs" ? 515 : 516);
+  state.policy[District.Smarbbit] = PolicyId.SmarbbitA; // United Front
+  const owner = side === "theirs" ? them : me;
+  const source = place(state, me, "Century Inc.", District.Horsard);
+  const target = place(state, owner, "People's Press", District.Smarbbit);
+  const incoming = take(state, "Order of Knights", District.Shavvinne);
+  state.players[me].hand = [incoming, spare(state)];
+  const next = run(state, {
+    type: "freeAction",
+    player: me,
+    source: source.instanceId,
+    ability: "centuryInc",
+    instanceId: incoming.instanceId,
+    target: { owner, instanceId: target.instanceId },
+  }, rng).state;
+  const landed = (seat: PlayerId) => next.players[seat].support[District.Smarbbit].some((card) => card.instanceId === target.instanceId);
+  assert(
+    landed((1 - owner) as PlayerId) && !landed(owner),
+    `United Front: Century Inc. replacing ${side} Smarbbit alliance sends it to ${side === "theirs" ? "my" : "their"} pile`,
+  );
+}
+
 // --- Architecture Inc. and Rebel Inc. --------------------------------------------------
 {
   const { state, rng, me } = fresh(506);
@@ -345,7 +370,12 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
   next = run(next, { type: "toNetwork", player: me, instanceIds: [smarbbit.instanceId] }, rng).state;
   assert(next.players[me].hand.length === 0 && next.players[me].network.length === 2, "Both moved into the network");
   assert(next.players[me].network.every((card) => card.faceUp), "Network cards are revealed");
-  assert(playerDistrictInfluence(next, me, District.Horsard).bank === 1, "Planet Next: +1 Horsard influence per card in your Horsard network");
+  assert(
+    playerDistrictInfluence(next, me, District.Horsard).bank === 3,
+    "Network: +2 influence per card in its district, and Planet Next's +1 on top in Horsard",
+  );
+  assert(playerDistrictInfluence(next, me, District.Smarbbit).bank === 2, "Network: +2 Smarbbit influence for a Smarbbit network card");
+  assert(playerDistrictInfluence(next, them, District.Smarbbit).bank === 0, "…for the cards' owner only");
   expectIllegal(
     () => run(next, { type: "toNetwork", player: them, instanceIds: [horsard.instanceId] }, rng),
     "Only the active player moves cards, and only their own",
@@ -354,7 +384,7 @@ function freeOf(state: GameState, player: PlayerId, ability: string) {
   // Out and back in, freely, during your turn.
   const out = run(next, { type: "fromNetwork", player: me, instanceIds: [horsard.instanceId] }, rng).state;
   assert(out.players[me].hand.some((card) => card.instanceId === horsard.instanceId), "fromNetwork: back into hand");
-  assert(playerDistrictInfluence(out, me, District.Horsard).bank === 0, "…and its +1 goes with it");
+  assert(playerDistrictInfluence(out, me, District.Horsard).bank === 0, "…and its +3 goes with it");
 
   next = run(next, { type: "playCivil", player: me, instanceId: horsard.instanceId }, rng).state;
   assert(next.players[me].tableau[District.Horsard].some((card) => card.instanceId === horsard.instanceId), "Network cards play as if in hand");

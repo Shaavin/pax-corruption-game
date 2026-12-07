@@ -10,6 +10,14 @@ Do not invent answers. If a task depends on one of these, stop and ask, then mov
 
 ## Resolved
 
+### 2026-12-07 (Ian): network influence, Century Inc. under United Front
+
+| Topic | Decision |
+| --- | --- |
+| Network influence | Each card in a player's network gives that player **+2 influence** in the card's district, in every district. Planet Next's printed +1 per Horsard network card **stacks** (+3 per Horsard card for its owner). It goes when the card leaves the network. South's "influence is support" drops it, like every other source. |
+| Network: moving cards in (UI) | The engine rule is unchanged (any number of cards under the one free action, until you do anything else). The board lets you pick several hand cards and move them in one click. |
+| Century Inc. under United Front | The replaced alliance leaves its **owner's** tableau, so a Smarbbit one goes to the **owner's opponent's** Smarbbit pile: to the Century Inc. player when they replaced the opponent's alliance, to the opponent when they replaced their own. |
+
 ### 2026-12-04 (Joe, via Ian): one free action, order 1 by game
 
 | Topic | Decision |

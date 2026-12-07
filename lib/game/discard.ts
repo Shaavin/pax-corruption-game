@@ -15,7 +15,14 @@ export function discardCards(
   discarder: PlayerId,
   allEntries: readonly { card: CardInstance; owner: PlayerId }[],
   events: GameEvent[],
-  opts: { reroutable?: boolean } = {},
+  opts: {
+    reroutable?: boolean;
+    /**
+     * Whose side the cards leave, for United Front (default: the discarder). Century Inc.
+     * discards a replaced alliance from its owner's tableau, whoever plays it.
+     */
+    unitedFrontFrom?: PlayerId;
+  } = {},
 ): void {
   let entries = allEntries;
   const boxed = entries.filter(({ card }) => isEventCard(card));
@@ -29,7 +36,7 @@ export function discardCards(
     const district = landingDistrict(card);
     const placed = { ...card, faceUp: true, occupiedDistrict: district };
     // United Front: a card discarded to Smarbbit goes to the non-discarding player's pile.
-    const pileOwner = unitedFrontRedirect(state, district) ? otherPlayer(discarder) : owner;
+    const pileOwner = unitedFrontRedirect(state, district) ? otherPlayer(opts.unitedFrontFrom ?? discarder) : owner;
     state.players[pileOwner].support[district].push(placed);
     events.push({
       type: "cardDiscarded",

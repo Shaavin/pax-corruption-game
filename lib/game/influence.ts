@@ -6,12 +6,18 @@ import { networkCards } from "./network.ts";
 import type { GameState, PlayerId } from "./types.ts";
 import { influenceIsSupport, supportCount } from "./world.ts";
 
+/** Each card in a player's network gives them this much influence in its district (Ian, 2026-12-07). */
+export const NETWORK_CARD_INFLUENCE = 2;
+
 export type DistrictInfluence = {
   /** Printed civil values (Secularism doubles small Shavvinne civils). */
   civil: number;
   /** Support-pile cards (Populist Forum makes Dragonara ones worth 2). */
   support: number;
-  /** Planet Next: +1 per card in the owner's Horsard network (Horsard only). */
+  /**
+   * Network cards (Ian, 2026-12-07): +2 per card in the owner's network for this district,
+   * and Planet Next's +1 more per card in its owner's Horsard network.
+   */
   bank: number;
   /** Order of Knights +1s and Economic Reform +3s. */
   bonus: number;
@@ -20,7 +26,7 @@ export type DistrictInfluence = {
 
 /**
  * Plain influence: civil printed values, plus 1 per support-pile card, plus
- * Planet Next network cards. Used where no game state is at hand; prefer
+ * `bankCount` from network cards. Used where no game state is at hand; prefer
  * `playerDistrictInfluence`, which applies card abilities.
  */
 export function districtInfluence(
@@ -70,10 +76,9 @@ export function playerDistrictInfluence(
     const plain = supportCount(state, player, district);
     return { civil: 0, support: plain, bank: 0, bonus: 0, total: plain };
   }
+  const networked = networkCards(state, player, district).length;
   // Planet Next: "Each card in your Horsard network provides +1 influence in Horsard."
-  const bank =
-    district === District.Horsard && ownsMonument(state, player, MonumentId.PlanetNext)
-      ? networkCards(state, player, District.Horsard).length
-      : 0;
+  const planetNext = district === District.Horsard && ownsMonument(state, player, MonumentId.PlanetNext);
+  const bank = networked * (NETWORK_CARD_INFLUENCE + (planetNext ? 1 : 0));
   return { civil, support, bank, bonus, total: civil + support + bank + bonus };
 }

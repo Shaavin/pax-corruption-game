@@ -38,6 +38,7 @@ import {
   playableFreeActions,
   freeActionSources,
   handLikeCards,
+  networkDistricts,
   playableNetworkActions,
   type FreeActionAction,
   convincedSenators,
@@ -94,7 +95,7 @@ const DISTRICT_NAME: Record<DistrictId, string> = {
   smarbbit: "Smarbbit",
 };
 
-type SpendKind = "recruit" | "construct" | "propose" | "foreign" | "century" | "eastTake";
+type SpendKind = "recruit" | "construct" | "propose" | "foreign" | "century" | "eastTake" | "network";
 
 const FREE_LABEL: Record<FreeActionAction["ability"], (name: string, district: DistrictId | null) => string> = {
   kybernetik: () => "Kybernetik: draw to limit",
@@ -492,6 +493,16 @@ export function HotseatSession(props: HotseatSessionProps) {
   const wholeHandPasses = revealPasses(state, revealPool.map((card) => card.cardId));
 
   const foreignSource = spendKind === "foreign" ? freeSources.find((source) => source.source === via) : undefined;
+  // Hand cards that may go into the network now (the turn's free action; any number at once).
+  const networkInIds = useMemo(
+    () =>
+      new Set(
+        (inAction ? playableNetworkActions(state, viewer) : [])
+          .filter((action) => action.type === "toNetwork" && (!allow || allow(action)))
+          .flatMap((action) => action.instanceIds),
+      ),
+    [state, viewer, inAction, allow],
+  );
 
   const selectableHandIds = useMemo(() => {
     if (spendKind === "recruit") return spendSelectable(pool, selectedHandIds, spendCost);
@@ -509,9 +520,10 @@ export function HotseatSession(props: HotseatSessionProps) {
     if (spendKind === "century") {
       return new Set(revealPool.filter((card) => getCard(card.cardId).kind === CardKind.Alliance).map((card) => card.instanceId));
     }
+    if (spendKind === "network") return networkInIds;
     if (inPolitics || inAction || state.phase === Phase.Income) return playableHandIds;
     return new Set<string>();
-  }, [spendKind, pool, revealPool, selectedHandIds, spendCost, constructPlan, proposeTarget, foreignSource, inPolitics, inAction, state.phase, playableHandIds]);
+  }, [spendKind, pool, revealPool, selectedHandIds, spendCost, constructPlan, proposeTarget, foreignSource, networkInIds, inPolitics, inAction, state.phase, playableHandIds]);
 
   const selectedCard = selectedHandIds.length === 1 ? pool.find((card) => card.instanceId === selectedHandIds[0]) : undefined;
   const playDistrict =
@@ -564,6 +576,9 @@ export function HotseatSession(props: HotseatSessionProps) {
     ? playableNetworkActions(state, viewer).filter((action) => action.instanceIds[0] === selectedCard.instanceId)
     : [];
   const toNetwork = spendKind ? undefined : networkFor.find((action) => action.type === "toNetwork");
+  function addToNetwork(instanceIds: string[]) {
+    dispatch({ type: "toNetwork", player: viewer, instanceIds });
+  }
   const backToHand = networkFor.filter((action) => action.type === "fromNetwork");
 
   function startMode(kind: SpendKind, source: string | null = null) {
@@ -599,6 +614,12 @@ export function HotseatSession(props: HotseatSessionProps) {
     }
     if (spendKind === "century") {
       setSelectedHandIds([instanceId]);
+      return;
+    }
+    if (spendKind === "network") {
+      setSelectedHandIds((current) =>
+        current.includes(instanceId) ? current.filter((id) => id !== instanceId) : [...current, instanceId],
+      );
       return;
     }
     if (spendKind === "construct") {
@@ -672,6 +693,18 @@ export function HotseatSession(props: HotseatSessionProps) {
       blockedReason: spendKind === "construct" && !via ? null : constructReason,
       active: spendKind === "construct" && !via,
       onClick: modeCard("construct", null, () => startMode("construct")),
+    });
+  }
+  if (inAction && (networkInIds.size > 0 || spendKind === "network")) {
+    actionCards.push({
+      id: "network",
+      kind: "network",
+      title: "Network",
+      detail: state.turn.addingToNetwork
+        ? "Move more cards from your hand into your network"
+        : "Move any number of cards from your hand into your network: +2 influence each in their district, outside your hand limit",
+      active: spendKind === "network",
+      onClick: modeCard("network", null, () => startMode("network")),
     });
   }
   if (inAction) {
@@ -816,6 +849,12 @@ export function HotseatSession(props: HotseatSessionProps) {
   const extraActions: ExtraAction[] = [];
   if (spendKind) {
     extraActions.push({ label: "Cancel", tone: "ghost", onClick: resetSelection });
+    if (spendKind === "network" && selectedHandIds.length > 0) {
+      extraActions.push({
+        label: `Add ${selectedHandIds.length} to network`,
+        onClick: () => addToNetwork(selectedHandIds),
+      });
+    }
     if (spendKind === "recruit" && spendReady) {
       extraActions.push({
         label: via ? "Recruit (Rebel Inc.)" : "Recruit",
@@ -910,6 +949,12 @@ export function HotseatSession(props: HotseatSessionProps) {
     if (spendKind === "century") return "Century Inc.: pick an alliance from your hand.";
     if (spendKind === "propose") return proposeTarget ? "Discard one of the cards you revealed." : null;
     if (spendKind === "eastTake") return "Take a card from the Market.";
+    if (spendKind === "network") {
+      const open = networkDistricts(state, viewer);
+      return open.length > 0
+        ? `Only ${open.map((entry) => DISTRICT_NAME[entry]).join(" and ")} cards can go into your network.`
+        : "Your network isn't enabled in any district now.";
+    }
     if (inAction) return handCardBlockReason(state, viewer, instanceId) ?? remote?.blockedHint ?? null;
     if (state.phase === Phase.Income) return "At Income you take a card from the Market; your hand isn't used.";
     return remote?.blockedHint ?? null;
@@ -990,10 +1035,13 @@ export function HotseatSession(props: HotseatSessionProps) {
           onSelectHand: selectCard,
           targetDistrict: playDistrict,
           targetLabel,
-          // The first card in is the turn's free action; more may follow while it's under way.
-          networkTarget: toNetwork
-            ? { label: state.turn.addingToNetwork ? "Add to network" : "Add to network (your free action)", onSelect: () => dispatch(toNetwork) }
-            : null,
+          // The tray takes the picked cards: several in Network mode, or the one card selected to play.
+          networkTarget:
+            spendKind === "network" && selectedHandIds.length > 0
+              ? { count: selectedHandIds.length, onSelect: () => addToNetwork(selectedHandIds) }
+              : toNetwork
+                ? { count: 1, onSelect: () => dispatch(toNetwork) }
+                : null,
           onSelectDistrict: (district: DistrictId) => {
             if (!inAction || !selectedCard || playDistrict !== district) return;
             const kind = getCard(selectedCard.cardId).kind;
