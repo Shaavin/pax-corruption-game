@@ -79,7 +79,8 @@ export function PlayerAid({ onClose, expansion = false }: { onClose: () => void;
             ))}
           </div>
         ) : (
-        <div className="flex min-h-0 flex-wrap items-start justify-center gap-4">
+        // On a phone both sides sit in two columns, like the Districts tab; on wider screens they keep their full height.
+        <div className="grid max-h-[min(78dvh,40rem)] w-full grid-cols-2 gap-3 overflow-y-auto sm:flex sm:max-h-none sm:items-start sm:justify-center sm:gap-4 sm:overflow-visible">
           {[
             { src: `${base}/actions.png`, alt: "Player aid: actions" },
             { src: `${base}/victories.png`, alt: "Player aid: victories" },
@@ -90,7 +91,7 @@ export function PlayerAid({ onClose, expansion = false }: { onClose: () => void;
               alt={side.alt}
               width={825}
               height={1125}
-              className="h-[min(78dvh,34rem)] w-auto rounded-xl shadow-2xl ring-1 ring-white/10"
+              className="h-auto w-full rounded-xl shadow-2xl ring-1 ring-white/10 sm:h-[min(78dvh,34rem)] sm:w-auto"
               priority
             />
           ))}
