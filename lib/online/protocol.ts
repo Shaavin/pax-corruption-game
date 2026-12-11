@@ -6,6 +6,7 @@
  * The server is authoritative: it holds the full state, applies actions with
  * the same engine, and sends each seat a redacted view (lib/game/redact.ts).
  */
+import type { GameRecord } from "../game/record.ts";
 import type { Action, GameEvent, GameModeId, GameState, PlayerId } from "../game/types.ts";
 
 export const PROTOCOL_VERSION = 1;
@@ -43,11 +44,39 @@ export type JoinGameResponse = { gameId: string; seat: PlayerId; token: string }
 
 export type ErrorResponse = { error: string };
 
+// --- Finished games (so the computer opponents can learn from real games) --------------------
+
+/**
+ * POST /api/finished — a finished game played on one device (hotseat or against the computer),
+ * sent unless the player turned off "Send finished games" in Settings. Finished online games are
+ * kept by the server itself unless either player turned it off.
+ */
+export type FinishedGameRequest = { record: GameRecord };
+export type FinishedGameResponse = { id: string; duplicate: boolean };
+
+/** GET /api/finished?after=N&limit=N, developer only (Authorization: Bearer <ARCHIVE_KEY>). */
+export type FinishedGamesResponse = { games: FinishedGameEntry[]; next: number };
+export type FinishedGameEntry = {
+  /** Order of arrival (1, 2, ...): pass the last one as `after` to fetch only newer games. */
+  n: number;
+  /** Hash of the game's seed, settings and moves: the same game is kept once. */
+  id: string;
+  received: number;
+  source: "local" | "online";
+  record: GameRecord;
+};
+
 // --- WebSocket: GET /api/games/:id/ws -------------------------------------------------------
 
 export type ClientMessage =
   /** First message on every connection. */
-  | { t: "hello"; token: string; protocol: number }
+  | {
+      t: "hello";
+      token: string;
+      protocol: number;
+      /** This player's "Send finished games" setting (absent from older clients: on). */
+      share?: boolean;
+    }
   | { t: "action"; action: Action }
   | { t: "undo" }
   /** After the game ends: start (or join) a rematch with the same settings and seats. */

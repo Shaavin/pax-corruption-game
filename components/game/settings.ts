@@ -8,10 +8,12 @@ export type Settings = {
   replay: boolean;
   /** Card movement animations. */
   motion: "off" | "normal" | "fast";
+  /** Send each finished game to the developer, so the computer opponents can learn from it. */
+  shareGames: boolean;
 };
 
 const KEY = "pax-settings-v1";
-const DEFAULTS: Settings = { replay: true, motion: "normal" };
+const DEFAULTS: Settings = { replay: true, motion: "normal", shareGames: true };
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
 let cached: Settings = DEFAULTS;
@@ -35,6 +37,7 @@ export function getSettings(): Settings {
     cached = {
       replay: typeof value.replay === "boolean" ? value.replay : DEFAULTS.replay,
       motion: value.motion === "off" || value.motion === "fast" || value.motion === "normal" ? value.motion : DEFAULTS.motion,
+      shareGames: typeof value.shareGames === "boolean" ? value.shareGames : DEFAULTS.shareGames,
     };
   } catch {
     cached = DEFAULTS;

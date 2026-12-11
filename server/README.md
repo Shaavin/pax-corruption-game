@@ -1,7 +1,8 @@
 # Pax Corruption online server
 
 A Cloudflare Worker with one Durable Object (`GameRoom`) per online game. The
-Next.js site on Vercel serves the pages; this server only relays moves.
+Next.js site on Vercel serves the pages; this server relays moves and keeps
+finished games for the developer (`GameArchive`).
 
 - **Authoritative.** The server runs the same engine (`lib/game`) and sends each
   player a redacted view (`lib/game/redact.ts`): never the opponent's hand, the
@@ -14,6 +15,17 @@ Next.js site on Vercel serves the pages; this server only relays moves.
 - **No accounts.** Creating a game gives you Player 1's seat token; the invite
   link lets one more browser claim Player 2. Tokens live in each browser's
   `localStorage`.
+- **Finished games.** So the computer opponents can learn from real games, the
+  server keeps every finished game's record (seed, settings, moves, the names
+  entered, and the computer's level) in one `GameArchive` Durable Object, kept
+  until deleted. Players opt out with Settings → "Send finished games" (on by
+  default). Games played on one device are posted by the browser when they end
+  (`POST /api/finished`, site origins only; offline games wait and go later).
+  Online games are kept by the room itself unless either player turned it off
+  (each `hello` carries the setting). The same game is kept once (id = hash of
+  seed, settings, and moves); at most 50,000. Only the developer can read them:
+  `GET /api/finished` needs the `ARCHIVE_KEY` secret (without it the route is a
+  404). Download with `scripts/fetch-finished-games.ts` (see below).
 
 ## Run locally
 
@@ -54,6 +66,30 @@ node --experimental-strip-types server/smoke.ts http://127.0.0.1:8787 300 expans
 4. In Vercel → Project → Settings → Environment Variables, add
    `NEXT_PUBLIC_PAX_SERVER_URL` = that URL, then redeploy the site. Without it,
    `/online` says online play isn't set up, and the rest of the site is unaffected.
+5. Set the developer key that reads finished games (any long random string, at
+   least 16 characters; keep a copy for step 6):
+
+   ```sh
+   npx wrangler secret put ARCHIVE_KEY
+   ```
+
+6. To download finished games, put the server URL and key in the repo root's
+   `.env.local` (not in git):
+
+   ```
+   NEXT_PUBLIC_PAX_SERVER_URL=https://pax-corruption-server.<you>.workers.dev
+   PAX_ARCHIVE_KEY=<the key from step 5>
+   ```
+
+   then run `node --experimental-strip-types --no-warnings scripts/fetch-finished-games.ts`
+   (`--all` lists every saved game, `--codes` adds PAX1 codes for `/troubleshoot`).
+   It saves to `training/data/human/` and replays each game with today's engine;
+   `games.records.jsonl` there is ready for `scripts/ai-encode.ts`.
+
+Deploy the Worker before the site: until the Worker has `/api/finished`,
+browsers keep finished games and retry, so none are lost.
+
+Local runs: `npx wrangler dev --port 8787 --var ARCHIVE_KEY:<any 16+ characters>`.
 
 ## Protocol
 

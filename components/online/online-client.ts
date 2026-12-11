@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currentActor, type Action, type GameEvent, type GameState, type PlayerId } from "@/lib/game";
 import { captureCards } from "../game/card-motion";
+import { getSettings } from "../game/settings";
 import { NO_NAMES, parseNames, type PlayerNames } from "@/lib/game/names";
 import {
   PROTOCOL_VERSION,
@@ -173,7 +174,7 @@ export function useOnlineGame(gameId: string, token: string | null): OnlineGame 
       ws.addEventListener("open", () => {
         attempt = 0;
         setStatus("open");
-        ws.send(JSON.stringify({ t: "hello", token, protocol: PROTOCOL_VERSION } satisfies ClientMessage));
+        ws.send(JSON.stringify({ t: "hello", token, protocol: PROTOCOL_VERSION, share: getSettings().shareGames } satisfies ClientMessage));
         // Keeps proxies from dropping an idle connection; the server answers without waking the game.
         ping = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send("ping"), 45_000);
       });

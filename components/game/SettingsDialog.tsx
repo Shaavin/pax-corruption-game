@@ -2,8 +2,9 @@
 
 import { useEffect, type ReactNode } from "react";
 import { updateSettings, useSettings, type Settings } from "./settings";
+import { onlineConfigured } from "../online/online-client";
 
-/** Per-device preferences: hotseat replays and card animations. */
+/** Per-device preferences: hotseat replays, card animations, and sending finished games. */
 export function SettingsDialog({ onClose, hotseat }: { onClose: () => void; hotseat: boolean }) {
   const settings = useSettings();
   useEffect(() => {
@@ -52,24 +53,37 @@ export function SettingsDialog({ onClose, hotseat }: { onClose: () => void; hots
           </Row>
           {hotseat ? (
             <Row title="Replay the other player's moves" detail="After the device is handed over, watch their turn one move at a time.">
-              <label className="relative inline-flex cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.replay}
-                  onChange={(event) => updateSettings({ replay: event.target.checked })}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden
-                  className="relative h-6 w-10 rounded-full bg-white/15 transition peer-checked:bg-stamp-blue peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-stamp-blue after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
-                />
-                <span className="sr-only">Replay the other player&apos;s moves</span>
-              </label>
+              <Toggle
+                label="Replay the other player's moves"
+                checked={settings.replay}
+                onChange={(replay) => updateSettings({ replay })}
+              />
+            </Row>
+          ) : null}
+          {onlineConfigured() ? (
+            <Row
+              title="Send finished games"
+              detail="When a game ends, send its moves, both players' cards, and the names entered to the developer, so the computer opponents can learn from real games. Online, a game is kept only if both players leave this on."
+            >
+              <Toggle label="Send finished games" checked={settings.shareGames} onChange={(shareGames) => updateSettings({ shareGames })} />
             </Row>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="relative inline-flex cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+      <span
+        aria-hidden
+        className="relative h-6 w-10 rounded-full bg-white/15 transition peer-checked:bg-stamp-blue peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-stamp-blue after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+      />
+      <span className="sr-only">{label}</span>
+    </label>
   );
 }
 
