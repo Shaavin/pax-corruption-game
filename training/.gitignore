@@ -3,3 +3,5 @@
 data/
 runs/
 __pycache__/
+# Training round logs (results that matter go in docs/agents/development-plan.md).
+*.log
