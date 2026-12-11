@@ -61,7 +61,10 @@ let after = saved.reduce((most, entry) => Math.max(most, entry.n), 0);
 
 const fresh: FinishedGameEntry[] = [];
 for (;;) {
-  const response = await fetch(`${server}/api/finished?after=${after}&limit=200`, { headers: { Authorization: `Bearer ${key}` } });
+  const response = await fetch(`${server}/api/finished?after=${after}&limit=200`, { headers: { Authorization: `Bearer ${key}` } }).catch(() => {
+    console.error(`Can't reach ${server}. Set PAX_SERVER_URL (in the environment or .env.local) to the live Worker's URL.`);
+    process.exit(1);
+  });
   if (!response.ok) {
     console.error(`The server said ${response.status}${response.status === 404 ? " (wrong key, or a server without finished games)" : ""}.`);
     process.exit(1);
