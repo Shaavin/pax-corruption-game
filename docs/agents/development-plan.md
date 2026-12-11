@@ -203,9 +203,10 @@ Tests: `diagnostics.test.ts` (clean simulation, failure index, invariants, versi
   | Protocol | `lib/online/protocol.ts` (HTTP create / join, WebSocket hello / action / undo, per-seat `state` messages) |
   | Hidden information | `lib/game/redact.ts`: each seat's view hides the opponent's face-down hand, deck order, monument and event decks, the box, secret setup picks, and the **seed** (seed + public moves would rebuild every shuffle). Tests: `redact.test.ts` (no leaks over full games; a seat's legal actions are identical on its view) |
   | Client | `/online` (create), `/online/[id]` (join, invite link, play). `components/online/online-client.ts` (connection hook with reconnect), `HotseatSession` `remote` mode (one seat, no pass-device gate, actions go to the server) |
-  | Config | `NEXT_PUBLIC_PAX_SERVER_URL` on Vercel; `ALLOWED_ORIGINS` in `server/wrangler.jsonc` |
+  | Config | `NEXT_PUBLIC_PAX_SERVER_URL` on Vercel; `ALLOWED_ORIGINS` in `server/wrangler.jsonc`; `ARCHIVE_KEY` Worker secret (reads finished games) |
+  | Finished games | `server/src/archive.ts` (`GameArchive`, one SQLite Durable Object), `POST /api/finished` from `components/game/finished-games.ts` (local games, with an offline outbox), online games kept by `GameRoom` when they end unless either seat's `hello` said `share: false`; Settings → "Send finished games" (on by default). Read with `scripts/fetch-finished-games.ts` into `training/data/human/` (added 2026-12-10, so Ty can be checked and trained against real players) |
 
-  Seats are tokens in `localStorage` (no accounts). Undo works online with the hotseat rules, checked by the server. Bug reports stay hotseat-only (an online record would reveal the opponent's cards).
+  Seats are tokens in `localStorage` (no accounts). Undo works online with the hotseat rules, checked by the server. Bug reports stay hotseat-only (an online record would reveal the opponent's cards). Finished online games go to the developer-only archive, never to a player.
   `server/smoke.ts` plays two scripted clients against a running server.
 
 ## Victory scene
@@ -367,7 +368,7 @@ Must-have cases:
 
 ## What not to do yet
 
-- Accounts, lobby, matchmaking, or persistence beyond `localStorage` replay
+- Accounts, lobby, matchmaking, or persistence beyond `localStorage` replay and the finished-games archive
 - A rules interpreter that reads English card text
 - Pixel-perfect Hearthstone animations
 - Encoding an answer to anything in [open-questions.md](open-questions.md)

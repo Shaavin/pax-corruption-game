@@ -6,9 +6,17 @@
   "main": "src/index.ts",
   "compatibility_date": "2025-10-01",
   "durable_objects": {
-    "bindings": [{ "name": "GAMES", "class_name": "GameRoom" }]
+    "bindings": [
+      { "name": "GAMES", "class_name": "GameRoom" },
+      // Finished games, so the computer opponents can learn from real players (src/archive.ts).
+      { "name": "ARCHIVE", "class_name": "GameArchive" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["GameArchive"] }
+  ],
+  // Secret, not a var: `npx wrangler secret put ARCHIVE_KEY` (lets the developer download finished games).
   "vars": {
     // Comma-separated site origins allowed to create and join games (localhost:3000 is always allowed).
     "ALLOWED_ORIGINS": "https://pax-corruption-game.vercel.app"

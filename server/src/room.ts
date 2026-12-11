@@ -2,11 +2,12 @@ import { cleanName } from "../../lib/game/names.ts";
 import { DurableObject } from "cloudflare:workers";
 import { currentActor } from "../../lib/game/engine.ts";
 import { IllegalActionError } from "../../lib/game/errors.ts";
-import { newReplay, replayRecord, stepReplay, undoReplay, type GameRecord, type Replay } from "../../lib/game/record.ts";
+import { newReplay, replayRecord, stepReplay, toRecord, undoReplay, type GameRecord, type Replay } from "../../lib/game/record.ts";
 import { redactEvents, redactState } from "../../lib/game/redact.ts";
 import { randomUint32 } from "../../lib/game/rng.ts";
 import { isGameMode } from "../../lib/game/setup.ts";
 import type { Action, GameEvent, PlayerId } from "../../lib/game/types.ts";
+import type { GameArchive } from "./archive.ts";
 import {
   PROTOCOL_VERSION,
   type ClientMessage,
@@ -18,7 +19,11 @@ import {
 
 export type Env = {
   GAMES: DurableObjectNamespace<GameRoom>;
+  /** Finished games (see archive.ts). */
+  ARCHIVE: DurableObjectNamespace<GameArchive>;
   ALLOWED_ORIGINS?: string;
+  /** Secret (`wrangler secret put ARCHIVE_KEY`) that lets the developer download finished games. */
+  ARCHIVE_KEY?: string;
 };
 
 type Meta = {
@@ -30,6 +35,8 @@ type Meta = {
   names?: [string | null, string | null];
   /** After the game: the rematch, with each seat's token in it. */
   rematch?: { gameId: string; tokens: [string, string]; by: PlayerId };
+  /** Each seat's "Send finished games" setting from its last hello (absent or null: on). */
+  share?: [boolean | null, boolean | null];
   createdAt: number;
 };
 
@@ -150,6 +157,11 @@ export class GameRoom extends DurableObject<Env> {
         return;
       }
       ws.serializeAttachment({ seat: seat as PlayerId } satisfies Attachment);
+      if (typeof message.share === "boolean" && meta.share?.[seat] !== message.share) {
+        meta.share = [meta.share?.[0] ?? null, meta.share?.[1] ?? null];
+        meta.share[seat] = message.share;
+        await this.ctx.storage.put("meta", meta);
+      }
       await this.sendState(ws, seat as PlayerId, null, true);
       this.broadcastPresence();
       if (meta.rematch) this.sendRematch(ws, seat as PlayerId, meta.rematch);
@@ -177,6 +189,7 @@ export class GameRoom extends DurableObject<Env> {
       this.replay = next;
       await this.touch();
       await this.broadcastState(next.steps.at(-1)!.events, false);
+      if (next.state.victory && !replay.state.victory) await this.archive(next);
       return;
     }
 
@@ -229,6 +242,18 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   // --- helpers -------------------------------------------------------------------------------
+
+  /** Keep the finished game for the developer, unless either player turned that off. */
+  private async archive(replay: Replay): Promise<void> {
+    const meta = await this.loadMeta();
+    if (!meta || meta.share?.[0] === false || meta.share?.[1] === false) return;
+    try {
+      const archive = this.env.ARCHIVE.get(this.env.ARCHIVE.idFromName("archive"));
+      await archive.add("online", toRecord(replay, undefined, [meta.names?.[0] ?? null, meta.names?.[1] ?? null]));
+    } catch {
+      // Not kept: the game itself is unaffected.
+    }
+  }
 
   private async touch(): Promise<void> {
     await this.ctx.storage.setAlarm(Date.now() + IDLE_LIFETIME_MS);

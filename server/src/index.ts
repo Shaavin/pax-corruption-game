@@ -7,11 +7,26 @@
  *   GET  /api/games/:id        settings and whether the second seat is free (for invites)
  *   POST /api/games/:id/join   claim Player 2
  *   GET  /api/games/:id/ws     WebSocket (send `hello` with your seat token)
+ *   POST /api/finished         a finished game from one device (players can turn this off)
+ *   GET  /api/finished         finished games, for the developer (Authorization: Bearer <ARCHIVE_KEY>)
  */
-import { isGameId, newGameId, type CreateGameRequest, type JoinGameRequest } from "../../lib/online/protocol.ts";
+import { parseRecord } from "../../lib/game/record.ts";
+import {
+  isGameId,
+  newGameId,
+  type CreateGameRequest,
+  type FinishedGameEntry,
+  type FinishedGameRequest,
+  type FinishedGamesResponse,
+  type JoinGameRequest,
+} from "../../lib/online/protocol.ts";
+import { GameArchive } from "./archive.ts";
 import { GameRoom, type Env } from "./room.ts";
 
-export { GameRoom };
+export { GameArchive, GameRoom };
+
+/** A finished game's record is ~10 KB; anything this big isn't one. */
+const MAX_FINISHED_BYTES = 512 * 1024;
 
 const DEFAULT_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
 
@@ -33,6 +48,16 @@ function cors(request: Request, env: Env): Record<string, string> {
         Vary: "Origin",
       }
     : { Vary: "Origin" };
+}
+
+/** The developer's key, compared in constant time; never true when no key is set. */
+function developer(request: Request, env: Env): boolean {
+  const key = env.ARCHIVE_KEY ?? "";
+  const given = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (key.length < 16 || given.length !== key.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
 }
 
 function json(request: Request, env: Env, body: unknown, status = 200): Response {
@@ -65,6 +90,31 @@ export default {
       const room = env.GAMES.get(env.GAMES.idFromName(gameId));
       const seat = await room.create(body);
       return json(request, env, { gameId, ...seat });
+    }
+
+    if (url.pathname === "/api/finished") {
+      const archive = env.ARCHIVE.get(env.ARCHIVE.idFromName("archive"));
+      if (request.method === "POST") {
+        if (!allowedOrigin(request, env)) return json(request, env, { error: "Origin not allowed" }, 403);
+        const text = await request.text();
+        if (text.length > MAX_FINISHED_BYTES) return json(request, env, { error: "Too large" }, 413);
+        let record = null;
+        try {
+          record = parseRecord((JSON.parse(text) as FinishedGameRequest).record);
+        } catch {
+          // Not JSON.
+        }
+        if (!record || record.actions.length === 0) return json(request, env, { error: "Not a game record" }, 400);
+        const result = await archive.add("local", record);
+        return json(request, env, result, "error" in result ? 507 : 200);
+      }
+      if (request.method === "GET") {
+        if (!developer(request, env)) return json(request, env, { error: "Not found" }, 404);
+        const after = Math.max(0, Math.floor(Number(url.searchParams.get("after")) || 0));
+        const limit = Math.min(500, Math.max(1, Math.floor(Number(url.searchParams.get("limit")) || 100)));
+        const games = (await archive.list(after, limit)) as FinishedGameEntry[];
+        return json(request, env, { games, next: games.at(-1)?.n ?? after } satisfies FinishedGamesResponse);
+      }
     }
 
     const info = url.pathname.match(/^\/api\/games\/([^/]+)$/);

@@ -19,6 +19,7 @@ import { loadTy, thinkAiAction } from "./ty";
 import { createSeededRng, randomUint32 } from "@/lib/game/rng";
 import { ReportDialog } from "./ReportDialog";
 import { saveGame } from "./saved-game";
+import { flushFinishedGames, reportFinishedGame } from "./finished-games";
 import { SetupOverlay } from "./SetupOverlay";
 import { type ActionCardSpec } from "./ActionCards";
 import { BuyEventDialog } from "./BuyEventDialog";
@@ -280,6 +281,11 @@ export function HotseatSession(props: HotseatSessionProps) {
     setVia(null);
   }
 
+  // Finished games that couldn't be sent earlier (offline) go now.
+  useEffect(() => {
+    void flushFinishedGames();
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -298,6 +304,7 @@ export function HotseatSession(props: HotseatSessionProps) {
     setSession({ replay, lastEvents });
     if (seated !== null) setLastSeen((seen) => ({ ...seen, [seated]: replay.steps.length }));
     if (replay.steps.length > 0) saveGame(replay, names, ai ?? undefined);
+    if (replay.state.victory && !session.replay.state.victory) reportFinishedGame(toRecord(replay, APP_BUILD, names, ai ?? undefined));
   }
 
   function dispatch(action: Action) {
@@ -1216,7 +1223,7 @@ export function HotseatSession(props: HotseatSessionProps) {
               monuments: player.monuments.length,
               support: Object.values(player.support).reduce((sum, count) => sum + count, 0),
             }))}
-          onCopyRecord={remote ? undefined : () => copyText(encodeShareCode(toRecord(session.replay, APP_BUILD, names)))}
+          onCopyRecord={remote ? undefined : () => copyText(encodeShareCode(toRecord(session.replay, APP_BUILD, names, ai ?? undefined)))}
           newGameHref={
             remote
               ? "/online"
@@ -1224,7 +1231,7 @@ export function HotseatSession(props: HotseatSessionProps) {
           }
         />
       ) : null}
-      {reportOpen && !remote ? <ReportDialog replay={session.replay} names={names} viewer={seated} onClose={closeReport} /> : null}
+      {reportOpen && !remote ? <ReportDialog replay={session.replay} names={names} ai={ai ?? undefined} viewer={seated} onClose={closeReport} /> : null}
       {replaying ? (
         <div className="pointer-events-none fixed inset-x-0 top-14 z-[56] flex justify-center px-4">
           <div className="pointer-events-auto flex items-center gap-3 rounded-full glass-strong px-4 py-2 text-sm shadow-xl ring-1 ring-stamp-blue/50">
