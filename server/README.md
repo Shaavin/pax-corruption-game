@@ -81,8 +81,8 @@ node --experimental-strip-types server/smoke.ts http://127.0.0.1:8787 300 expans
    PAX_ARCHIVE_KEY=<the key from step 5>
    ```
 
-   then run `node --experimental-strip-types --no-warnings scripts/fetch-finished-games.ts`
-   (`--all` lists every saved game, `--codes` adds PAX1 codes for `/troubleshoot`).
+   then run `npm run games` (or `npm run games:codes` for every saved game with its PAX1 code)
+   (paste a code into `/troubleshoot` to watch the game; `npm run games -- --all` lists every saved game).
    It saves to `training/data/human/` and replays each game with today's engine;
    `games.records.jsonl` there is ready for `scripts/ai-encode.ts`.
 
